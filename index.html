@@ -1,417 +1,2448 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet"/>
-<title>Away Game — Christian Parent’s Playbook</title>
-<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔥 Fire & Dragons: Emberforge Chronicles</title>
 <style>
+/* ============================================================
+   FIRE & DRAGONS: EMBERFORGE CHRONICLES
+   A D&D-Flavored Firefighter Training Game
+   Single-file HTML | Vanilla JS | Canvas + DOM hybrid
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=MedievalSharp&display=swap');
+
+:root {
+  --ember:    #FF4500;
+  --gold:     #FFB800;
+  --smoke:    #2A2A2A;
+  --ash:      #1A1A1A;
+  --parchment:#FFF8E7;
+  --safe:     #00C853;
+  --danger:   #D50000;
+  --ice:      #00BCD4;
+  --purple:   #7B1FA2;
+  --wood:     #5D3A1A;
+  --glow:     rgba(255,69,0,0.3);
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #f8f9fa; font-family: 'DM Sans', system-ui, sans-serif; color: #1a1a1a; line-height: 1.6; }
-button { cursor: pointer; }
-.progress-bar { height: 10px; background: #e9ecef; border-radius: 9999px; overflow: hidden; }
-.progress-fill { height: 100%; transition: width 0.5s ease; }
-.team-card { background: #fff; border: 1px solid #dee2e6; border-radius: 16px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.06); }
-.delete-btn { background: #fee2e2; color: #ef4444; border: none; width: 32px; height: 32px; border-radius: 8px; font-size: 18px; }
+
+body {
+  background: var(--ash);
+  color: var(--parchment);
+  font-family: 'Cinzel', serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse at 20% 80%, rgba(255,69,0,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(255,184,0,0.05) 0%, transparent 50%);
+}
+
+/* ---- SCREENS ---- */
+.screen { display: none; width: 100%; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* ---- TITLE SCREEN ---- */
+#screen-title {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+#title-canvas {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+.title-content { position: relative; z-index: 2; max-width: 700px; }
+.game-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(2rem, 6vw, 4.5rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, #FF4500, #FFB800, #FF4500);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: none;
+  line-height: 1.1;
+  animation: titlePulse 3s ease-in-out infinite;
+}
+@keyframes titlePulse {
+  0%,100% { filter: drop-shadow(0 0 20px rgba(255,69,0,0.8)); }
+  50% { filter: drop-shadow(0 0 40px rgba(255,184,0,1)); }
+}
+.subtitle {
+  font-size: 1.1rem;
+  color: var(--gold);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin: 0.5rem 0 2rem;
+  opacity: 0.9;
+}
+.tagline {
+  font-size: 0.9rem;
+  color: #aaa;
+  font-style: italic;
+  margin-bottom: 2.5rem;
+  font-family: Georgia, serif;
+}
+
+/* ---- BUTTONS ---- */
+.btn {
+  display: inline-block;
+  padding: 0.8rem 2rem;
+  border: 2px solid var(--ember);
+  background: transparent;
+  color: var(--parchment);
+  font-family: 'Cinzel', serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ember);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s;
+  z-index: -1;
+}
+.btn:hover::before { transform: scaleX(1); }
+.btn:hover { color: #fff; border-color: var(--ember); box-shadow: 0 0 20px var(--glow); }
+.btn-gold { border-color: var(--gold); }
+.btn-gold::before { background: var(--gold); }
+.btn-gold:hover { color: var(--ash); }
+.btn-safe { border-color: var(--safe); }
+.btn-safe::before { background: var(--safe); }
+.btn-sm { padding: 0.4rem 1rem; font-size: 0.8rem; }
+.btn-lg { padding: 1rem 2.5rem; font-size: 1.1rem; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-group { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin: 1rem 0; }
+
+/* ---- MENU CARD ---- */
+.menu-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,69,0,0.3);
+  border-radius: 12px;
+  padding: 2rem;
+  margin: 1rem 0;
+  backdrop-filter: blur(4px);
+}
+
+/* ---- CHARACTER SELECT ---- */
+#screen-charselect {
+  padding: 2rem;
+  align-items: center;
+}
+.char-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1rem;
+  max-width: 900px;
+  width: 100%;
+  margin: 1.5rem auto;
+}
+.char-card {
+  background: rgba(255,255,255,0.04);
+  border: 2px solid rgba(255,184,0,0.2);
+  border-radius: 10px;
+  padding: 1.2rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.char-card:hover, .char-card.selected {
+  border-color: var(--gold);
+  background: rgba(255,184,0,0.1);
+  box-shadow: 0 0 20px rgba(255,184,0,0.2);
+}
+.char-icon { font-size: 3rem; margin-bottom: 0.5rem; }
+.char-name { font-size: 1rem; font-weight: 700; color: var(--gold); }
+.char-class { font-size: 0.75rem; color: #999; margin-bottom: 0.5rem; }
+.char-desc { font-size: 0.7rem; color: #aaa; font-family: Georgia,serif; font-style: italic; margin-bottom: 0.8rem; }
+.stat-bar-wrap { text-align: left; margin: 0.15rem 0; }
+.stat-bar-label { font-size: 0.6rem; color: #888; text-transform: uppercase; letter-spacing: 0.05em; }
+.stat-bar-outer { background: rgba(255,255,255,0.1); border-radius: 3px; height: 5px; }
+.stat-bar-inner { height: 5px; border-radius: 3px; background: var(--ember); transition: width 0.5s; }
+
+/* ---- GAME SCREEN ---- */
+#screen-game {
+  flex-direction: row;
+  height: 100vh;
+  overflow: hidden;
+}
+#game-sidebar {
+  width: 260px;
+  min-width: 220px;
+  background: rgba(0,0,0,0.6);
+  border-right: 1px solid rgba(255,69,0,0.3);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0.8rem;
+  gap: 0.8rem;
+}
+#game-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#game-header {
+  background: rgba(0,0,0,0.5);
+  border-bottom: 1px solid rgba(255,69,0,0.3);
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+#canvas-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: #0a0a0a;
+}
+#gameCanvas {
+  display: block;
+  image-rendering: pixelated;
+}
+#game-log-wrap {
+  height: 150px;
+  background: rgba(0,0,0,0.7);
+  border-top: 1px solid rgba(255,69,0,0.3);
+  overflow-y: auto;
+  padding: 0.6rem 1rem;
+}
+#game-log { font-family: 'Courier New', monospace; font-size: 0.78rem; }
+.log-entry { padding: 0.15rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.log-fire { color: #FF6B35; }
+.log-action { color: #90CAF9; }
+.log-event { color: var(--gold); }
+.log-danger { color: #EF5350; font-weight: bold; }
+.log-success { color: var(--safe); }
+.log-humor { color: #CE93D8; font-style: italic; }
+
+/* ---- ACTION BAR ---- */
+#action-bar {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 1rem;
+  background: rgba(0,0,0,0.5);
+  border-top: 1px solid rgba(255,69,0,0.2);
+}
+.action-btn {
+  flex: 1;
+  min-width: 90px;
+  padding: 0.5rem 0.4rem;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,69,0,0.4);
+  color: var(--parchment);
+  font-family: 'Cinzel', serif;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 6px;
+  text-align: center;
+  transition: all 0.15s;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.action-btn:hover:not(:disabled) {
+  background: rgba(255,69,0,0.2);
+  border-color: var(--ember);
+  box-shadow: 0 0 10px rgba(255,69,0,0.3);
+}
+.action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+.action-btn .action-icon { font-size: 1.2rem; display: block; }
+
+/* ---- SIDEBAR PANELS ---- */
+.panel {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,184,0,0.15);
+  border-radius: 8px;
+  padding: 0.7rem;
+}
+.panel-title {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255,184,0,0.2);
+  padding-bottom: 0.3rem;
+}
+.hero-name { font-size: 0.95rem; font-weight: 700; color: var(--parchment); }
+.hero-class { font-size: 0.7rem; color: #aaa; margin-bottom: 0.5rem; }
+.hp-bar-outer { background: rgba(255,0,0,0.2); border-radius: 3px; height: 8px; margin-bottom: 0.2rem; }
+.hp-bar-inner { height: 8px; border-radius: 3px; background: linear-gradient(90deg, #EF5350, #FF7043); transition: width 0.5s; }
+.air-bar-inner { background: linear-gradient(90deg, #00BCD4, #4DD0E1); }
+.bar-label { font-size: 0.6rem; color: #888; display: flex; justify-content: space-between; }
+
+.risk-meter {
+  display: flex;
+  gap: 3px;
+  margin-top: 0.3rem;
+}
+.risk-pip {
+  flex: 1;
+  height: 8px;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.1);
+  transition: background 0.3s;
+}
+.risk-pip.low { background: var(--safe); }
+.risk-pip.med { background: var(--gold); }
+.risk-pip.high { background: var(--ember); }
+.risk-pip.crit { background: #D50000; animation: critFlash 0.5s infinite; }
+@keyframes critFlash { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+/* ---- DICE ANIMATION ---- */
+#dice-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 1rem;
+}
+#dice-overlay.active { display: flex; }
+.dice-face {
+  font-size: 8rem;
+  animation: diceRoll 0.6s ease-out forwards;
+}
+@keyframes diceRoll {
+  0% { transform: rotate(0deg) scale(0.2); opacity: 0; }
+  60% { transform: rotate(720deg) scale(1.2); opacity: 1; }
+  100% { transform: rotate(720deg) scale(1); opacity: 1; }
+}
+.dice-result-label { font-family: 'Cinzel Decorative', serif; font-size: 1.5rem; color: var(--gold); }
+.dice-flavor { font-family: Georgia, serif; font-style: italic; color: #aaa; font-size: 0.9rem; max-width: 400px; text-align: center; }
+
+/* ---- MODAL ---- */
+#modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+#modal-overlay.active { display: flex; }
+.modal-box {
+  background: #1a1205;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  padding: 2rem;
+  max-width: 600px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 0 60px rgba(255,184,0,0.2);
+}
+.modal-title { font-family: 'Cinzel Decorative', serif; font-size: 1.5rem; color: var(--gold); margin-bottom: 1rem; }
+.modal-close {
+  position: absolute; top: 1rem; right: 1rem;
+  background: none; border: none; color: #999;
+  font-size: 1.5rem; cursor: pointer;
+}
+.modal-close:hover { color: var(--ember); }
+
+/* ---- SCENARIO SELECT ---- */
+#screen-scenario { padding: 2rem; align-items: center; }
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+  max-width: 1000px;
+  width: 100%;
+  margin: 1rem auto;
+}
+.scenario-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,69,0,0.3);
+  border-radius: 10px;
+  padding: 1.2rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.scenario-card:hover {
+  border-color: var(--ember);
+  background: rgba(255,69,0,0.08);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px rgba(255,69,0,0.2);
+}
+.sc-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+.sc-name { font-size: 1rem; font-weight: 700; color: var(--gold); margin-bottom: 0.3rem; }
+.sc-diff { font-size: 0.7rem; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+.sc-diff.easy { color: var(--safe); }
+.sc-diff.medium { color: var(--gold); }
+.sc-diff.hard { color: var(--ember); }
+.sc-diff.extreme { color: #D50000; }
+.sc-desc { font-size: 0.75rem; color: #aaa; font-family: Georgia,serif; font-style: italic; }
+
+/* ---- AFTER ACTION ---- */
+#screen-aar { padding: 2rem; align-items: center; text-align: center; }
+.aar-header { font-family: 'Cinzel Decorative', serif; font-size: 2rem; margin-bottom: 1rem; }
+.aar-score { font-size: 4rem; font-weight: 900; color: var(--gold); animation: titlePulse 2s infinite; }
+.aar-badges { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin: 1rem 0; }
+.badge {
+  background: rgba(255,184,0,0.1);
+  border: 1px solid var(--gold);
+  border-radius: 50px;
+  padding: 0.4rem 1rem;
+  font-size: 0.8rem;
+  color: var(--gold);
+}
+.aar-lesson {
+  background: rgba(0,200,83,0.1);
+  border: 1px solid var(--safe);
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 0.5rem 0;
+  text-align: left;
+  font-size: 0.85rem;
+}
+.aar-lesson-title { color: var(--safe); font-weight: 700; margin-bottom: 0.3rem; }
+.aar-lesson-text { color: #ccc; font-family: Georgia,serif; }
+
+/* ---- POPUP TOAST ---- */
+#toast-container {
+  position: fixed;
+  top: 1rem; right: 1rem;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 300px;
+}
+.toast {
+  background: rgba(20,10,0,0.95);
+  border-left: 4px solid var(--ember);
+  border-radius: 6px;
+  padding: 0.8rem 1rem;
+  font-size: 0.82rem;
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+.toast.gold { border-color: var(--gold); }
+.toast.safe { border-color: var(--safe); }
+@keyframes toastIn { from{transform:translateX(100%);opacity:0} to{transform:none;opacity:1} }
+@keyframes toastOut { to{transform:translateX(120%);opacity:0} }
+
+/* ---- HEADER ELEMENTS ---- */
+.scene-title { font-family: 'Cinzel Decorative', serif; font-size: 1rem; color: var(--gold); }
+.turn-badge {
+  background: rgba(255,69,0,0.2);
+  border: 1px solid var(--ember);
+  border-radius: 4px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--ember);
+}
+.phase-badge {
+  background: rgba(255,184,0,0.15);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  color: var(--gold);
+}
+
+/* ---- RADIO COMMS ---- */
+.radio-quip {
+  font-family: 'Courier New', monospace;
+  font-size: 0.7rem;
+  color: #90EE90;
+  padding: 0.2rem 0;
+}
+.radio-quip::before { content: "📻 "; }
+
+/* ---- SCROLLBAR ---- */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+::-webkit-scrollbar-thumb { background: rgba(255,69,0,0.4); border-radius: 3px; }
+
+/* ---- RESPONSIVE ---- */
+@media (max-width: 768px) {
+  #screen-game { flex-direction: column; }
+  #game-sidebar { width: 100%; min-width: unset; max-height: 200px; flex-direction: row; flex-wrap: wrap; overflow-x: auto; }
+  #game-log-wrap { height: 100px; }
+  #canvas-wrap { min-height: 300px; }
+}
+
+/* ---- SECTION HEADER ---- */
+.section-header {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 1.5rem;
+  color: var(--gold);
+  text-align: center;
+  margin-bottom: 0.3rem;
+}
+.section-sub {
+  font-size: 0.8rem;
+  color: #888;
+  text-align: center;
+  font-family: Georgia, serif;
+  font-style: italic;
+  margin-bottom: 1.5rem;
+}
+
+/* ---- CAMPAIGN SCREEN ---- */
+#screen-campaign { padding: 2rem; align-items: center; }
+.campaign-node {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  padding: 0.8rem;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+.campaign-node:hover { background: rgba(255,69,0,0.1); }
+.campaign-node .node-icon { font-size: 2rem; }
+.campaign-node .node-label { font-size: 0.65rem; color: #aaa; }
+.campaign-connector { width: 40px; height: 2px; background: rgba(255,184,0,0.3); align-self: center; }
+
+/* ---- OBJECTIVE LIST ---- */
+.objective {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  padding: 0.2rem 0;
+  color: #ccc;
+}
+.objective.done { color: var(--safe); text-decoration: line-through; opacity: 0.7; }
+.objective.failed { color: var(--danger); opacity: 0.7; }
+.obj-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex-shrink: 0; }
+.objective.done .obj-dot { background: var(--safe); }
+.objective.failed .obj-dot { background: var(--danger); }
+
+/* ---- GUILD HALL ---- */
+.guild-stat { display: flex; justify-content: space-between; font-size: 0.72rem; padding: 0.2rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.guild-stat span:last-child { color: var(--gold); font-weight: 700; }
+
+/* ---- LEADERBOARD ---- */
+.lb-row { display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.75rem; }
+.lb-rank { color: var(--gold); font-weight: 700; width: 30px; }
+.lb-score { color: var(--ember); }
+
+/* pulse overlay for mayday */
+#danger-overlay {
+  position: fixed; inset: 0;
+  border: 0px solid var(--danger);
+  pointer-events: none;
+  z-index: 800;
+  animation: none;
+}
+#danger-overlay.active { animation: dangerPulse 0.5s ease infinite; }
+@keyframes dangerPulse {
+  0%,100% { border-width: 0; box-shadow: none; }
+  50% { border-width: 8px; box-shadow: inset 0 0 60px rgba(213,0,0,0.4); }
+}
 </style>
 </head>
 <body>
-<div id="root"></div>
-<script type="text/babel" data-presets="react">
-const { useState } = React;
 
-// ─── STORAGE ──────────────────────────────────────────────────────────────────
-function load(key, fb) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch { return fb; } }
-function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
-let _c = Date.now();
-function uid() { return "x" + (++_c).toString(36); }
+<!-- ===== DANGER PULSE OVERLAY ===== -->
+<div id="danger-overlay"></div>
 
-// ─── COLORS ───────────────────────────────────────────────────────────────────
-const C = {
-  bg0: "#f8f9fa", bg1: "#ffffff", bg2: "#f1f3f5", bg3: "#e9ecef",
-  border: "#dee2e6", borderHi: "#ff8c00",
-  text: "#1a1a1a", textSub: "#495057", textMuted: "#6c757d",
-  orange: "#ff8c00", green: "#00b36b"
+<!-- ===== TOAST CONTAINER ===== -->
+<div id="toast-container"></div>
+
+<!-- ===== DICE OVERLAY ===== -->
+<div id="dice-overlay">
+  <div class="dice-face" id="dice-emoji">🎲</div>
+  <div class="dice-result-label" id="dice-result">Rolling...</div>
+  <div class="dice-flavor" id="dice-flavor"></div>
+</div>
+
+<!-- ===== MODAL OVERLAY ===== -->
+<div id="modal-overlay">
+  <div class="modal-box" id="modal-box">
+    <button class="modal-close" onclick="UI.closeModal()">✕</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: TITLE
+================================================================ -->
+<div id="screen-title" class="screen active">
+  <canvas id="title-canvas"></canvas>
+  <div class="title-content">
+    <div class="game-title">🔥 Fire & Dragons</div>
+    <div style="font-family:'Cinzel Decorative',serif;font-size:1.4rem;color:var(--gold);margin:0.3rem 0;">Emberforge Chronicles</div>
+    <div class="subtitle">⚔️ Battle Fire. Command Crews. Don't Trip. ⚔️</div>
+    <div class="tagline">"The only game where you can fail a size-up AND get roasted for it by a sentient smoke cloud."</div>
+    <div class="menu-card">
+      <div class="btn-group">
+        <button class="btn btn-gold btn-lg" onclick="Game.startNew()">⚔️ New Quest</button>
+        <button class="btn btn-lg" onclick="Game.quickPlay()">🎲 Quick Incident</button>
+        <button class="btn btn-lg" onclick="UI.showCampaign()">📜 Campaign</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-sm" onclick="UI.showGuildHall()">🏰 Guild Hall</button>
+        <button class="btn btn-sm" onclick="UI.showLeaderboard()">🏆 Leaderboard</button>
+        <button class="btn btn-sm" onclick="UI.showHelp()">📖 Rulebook</button>
+      </div>
+    </div>
+    <div style="font-size:0.65rem;color:#555;margin-top:1rem;">
+      ⚠️ This game contains: ICS principles, NFPA 1, dark humor, probie roasting, and at least one sentient door that refuses to open.<br>
+      Not a substitute for actual fire training. But way more fun than PowerPoint.
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: CHARACTER SELECT
+================================================================ -->
+<div id="screen-charselect" class="screen">
+  <div class="section-header" style="margin-top:2rem;">⚔️ Choose Your Emberforge Hero</div>
+  <div class="section-sub">"Pick wisely. Or pick the funny one. We're not judging." — Grandmaster Hosedragon</div>
+  <div class="char-grid" id="char-grid"></div>
+  <div class="btn-group">
+    <button class="btn" onclick="UI.showScreen('screen-title')">← Back</button>
+    <button class="btn btn-gold btn-lg" id="btn-select-char" disabled onclick="Game.confirmCharacter()">Forge Hero →</button>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: SCENARIO SELECT
+================================================================ -->
+<div id="screen-scenario" class="screen">
+  <div class="section-header" style="margin-top:2rem;">📜 Choose Your Incident</div>
+  <div class="section-sub">"All incidents are winnable. Except the ones with Mike on RIT." — Battalion 3</div>
+  <div style="text-align:center;margin-bottom:1rem;">
+    <button class="btn btn-gold" onclick="Game.generateRandomScenario()">🎲 Random Incident Generator</button>
+  </div>
+  <div class="scenario-grid" id="scenario-grid"></div>
+  <div class="btn-group">
+    <button class="btn" onclick="UI.showScreen('screen-charselect')">← Back</button>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: GAME
+================================================================ -->
+<div id="screen-game" class="screen">
+
+  <!-- SIDEBAR -->
+  <div id="game-sidebar">
+
+    <!-- Hero Panel -->
+    <div class="panel" id="panel-hero">
+      <div class="panel-title">🦸 Hero</div>
+      <div class="hero-name" id="sb-hero-name">Probie McGee</div>
+      <div class="hero-class" id="sb-hero-class">Recruit · Lv 1</div>
+      <div class="bar-label"><span>HP</span><span id="sb-hp-text">100/100</span></div>
+      <div class="hp-bar-outer"><div class="hp-bar-inner" id="sb-hp-bar" style="width:100%"></div></div>
+      <div class="bar-label" style="margin-top:0.3rem"><span>🫁 Air</span><span id="sb-air-text">30/30</span></div>
+      <div class="hp-bar-outer"><div class="hp-bar-inner air-bar-inner" id="sb-air-bar" style="width:100%"></div></div>
+    </div>
+
+    <!-- Risk Panel -->
+    <div class="panel" id="panel-risk">
+      <div class="panel-title">⚠️ Risk Level</div>
+      <div id="risk-label" style="font-size:0.8rem;color:var(--safe);margin-bottom:0.3rem;">LOW — You're Fine. Probably.</div>
+      <div class="risk-meter" id="risk-meter"></div>
+    </div>
+
+    <!-- Objectives Panel -->
+    <div class="panel" id="panel-objectives">
+      <div class="panel-title">🎯 Objectives</div>
+      <div id="objectives-list"></div>
+    </div>
+
+    <!-- Score Panel -->
+    <div class="panel">
+      <div class="panel-title">🏅 Score</div>
+      <div class="guild-stat"><span>Civilian 💛</span><span id="sb-civ-score">100</span></div>
+      <div class="guild-stat"><span>Property 🏠</span><span id="sb-prop-score">100</span></div>
+      <div class="guild-stat"><span>Tactics 📋</span><span id="sb-tac-score">0</span></div>
+      <div class="guild-stat"><span>Turns Used</span><span id="sb-turns">0</span></div>
+    </div>
+
+    <!-- Radio Panel -->
+    <div class="panel">
+      <div class="panel-title">📻 Dispatch Radio</div>
+      <div id="radio-log" style="max-height:120px;overflow-y:auto;"></div>
+      <button class="btn btn-sm" style="width:100%;margin-top:0.5rem;" onclick="Game.radioQuip()">📢 Radio Quip</button>
+    </div>
+
+  </div>
+
+  <!-- MAIN GAME AREA -->
+  <div id="game-main">
+    <div id="game-header">
+      <div class="scene-title" id="scene-title">🔥 The Emberforge Awakens</div>
+      <div class="turn-badge" id="turn-badge">Turn 1</div>
+      <div class="phase-badge" id="phase-badge">📋 SIZE-UP</div>
+      <div style="margin-left:auto;display:flex;gap:0.5rem;">
+        <button class="btn btn-sm" onclick="Game.callMayday()">🚨 MAYDAY</button>
+        <button class="btn btn-sm" onclick="UI.showPauseMenu()">⏸ Menu</button>
+      </div>
+    </div>
+
+    <!-- CANVAS MAP -->
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <!-- ACTIONS -->
+    <div id="action-bar">
+      <button class="action-btn" id="btn-attack" onclick="Game.doAction('attack')"><span class="action-icon">🪣</span>Attack Fire</button>
+      <button class="action-btn" id="btn-search" onclick="Game.doAction('search')"><span class="action-icon">🔦</span>Search</button>
+      <button class="action-btn" id="btn-vent" onclick="Game.doAction('vent')"><span class="action-icon">🪟</span>Ventilate</button>
+      <button class="action-btn" id="btn-command" onclick="Game.doAction('command')"><span class="action-icon">📋</span>Command</button>
+      <button class="action-btn" id="btn-rit" onclick="Game.doAction('rit')"><span class="action-icon">⛑️</span>RIT Deploy</button>
+      <button class="action-btn" id="btn-salvage" onclick="Game.doAction('salvage')"><span class="action-icon">📦</span>Salvage</button>
+      <button class="action-btn" id="btn-regroup" onclick="Game.doAction('regroup')"><span class="action-icon">🔄</span>Regroup</button>
+      <button class="action-btn" id="btn-size" onclick="Game.doAction('sizeup')"><span class="action-icon">👁️</span>Size-Up</button>
+    </div>
+
+    <!-- LOG -->
+    <div id="game-log-wrap">
+      <div id="game-log"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: AFTER ACTION REVIEW
+================================================================ -->
+<div id="screen-aar" class="screen">
+  <div class="aar-header" id="aar-header">📋 After Action Review</div>
+  <div style="font-family:'Cinzel Decorative',serif;font-size:0.9rem;color:#aaa;margin-bottom:1rem;" id="aar-subhead">Incident Closed</div>
+  <div class="aar-score" id="aar-score">0</div>
+  <div style="color:#aaa;font-size:0.8rem;margin-bottom:1rem;">Total Points</div>
+  <div class="aar-badges" id="aar-badges"></div>
+  <div style="max-width:700px;width:100%;text-align:left;">
+    <div style="font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:var(--ember);margin:1rem 0 0.5rem;">🎭 Humorous Recap</div>
+    <div id="aar-humor" style="font-family:Georgia,serif;font-style:italic;color:#ccc;padding:1rem;background:rgba(255,255,255,0.03);border-radius:8px;border-left:3px solid var(--ember);"></div>
+    <div style="font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:var(--safe);margin:1.5rem 0 0.5rem;">📚 Training Lessons</div>
+    <div id="aar-lessons"></div>
+    <div style="font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:var(--gold);margin:1.5rem 0 0.5rem;">🤔 What If Alternatives</div>
+    <div id="aar-whatif" style="font-family:Georgia,serif;color:#ccc;font-size:0.85rem;padding:1rem;background:rgba(255,184,0,0.05);border-radius:8px;border-left:3px solid var(--gold);"></div>
+  </div>
+  <div class="btn-group" style="margin-top:2rem;">
+    <button class="btn btn-gold" onclick="Game.startNew()">⚔️ New Quest</button>
+    <button class="btn" onclick="Game.quickPlay()">🎲 Another Incident</button>
+    <button class="btn" onclick="UI.showScreen('screen-title')">🏠 Guild Hall</button>
+  </div>
+</div>
+
+<!-- ================================================================
+     SCREEN: CAMPAIGN
+================================================================ -->
+<div id="screen-campaign" class="screen">
+  <div class="section-header" style="margin-top:2rem;">📜 Campaign: The Ember War</div>
+  <div class="section-sub">"Five acts. Infinite regret. Zero Jell-O on the floor." — Lore Keeper Pumping Station</div>
+  <div id="campaign-map" style="max-width:800px;width:100%;"></div>
+  <div class="btn-group">
+    <button class="btn" onclick="UI.showScreen('screen-title')">← Back</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   FIRE & DRAGONS: EMBERFORGE CHRONICLES
+   All game logic, data, rendering — one file to rule them all
+   ============================================================ */
+
+// ==============================================================
+// DATA: CHARACTERS
+// ==============================================================
+const CHARACTERS = [
+  {
+    id: 'nozzle', icon: '🚒', name: 'Nozzle Knight', classLabel: 'Attack · Blaze Beserker',
+    desc: '"Flow rate is my love language." — pumps 200 GPM and feelings.',
+    stats: { endurance:8, agility:5, air:6, strategy:4, awareness:5, leadership:4 },
+    hp: 120, air: 30, color: '#FF4500',
+    passive: 'Flow Mastery: +3 to attack rolls on fire cells',
+    gear: ['Fog Nozzle of Destiny', 'Bunker Gear +2', 'Radio (sometimes works)']
+  },
+  {
+    id: 'search', icon: '🔦', name: 'Shadow Seeker', classLabel: 'Recon · Smoke Ranger',
+    desc: '"I found three civilians, two cats, and my dignity. Then I lost all of them."',
+    stats: { endurance:5, agility:9, air:7, strategy:6, awareness:10, leadership:4 },
+    hp: 90, air: 35, color: '#7B1FA2',
+    passive: 'Thermal Vision: Auto-detect civilians in adjacent cells',
+    gear: ['TIC of Seeing', 'Thermal Boots', 'Carabiner (decorative)']
+  },
+  {
+    id: 'command', icon: '📋', name: 'Baron IC', classLabel: 'Command · Incident Warlord',
+    desc: '"360 is just a dance move until someone goes missing."',
+    stats: { endurance:5, agility:4, air:8, strategy:10, awareness:8, leadership:10 },
+    hp: 80, air: 40, color: '#1976D2',
+    passive: 'Command Aura: All ally actions gain +2. Self is useless at hosework.',
+    gear: ['Tablet of ICS-214', 'Vest of Authority', 'Sharpie That Actually Works']
+  },
+  {
+    id: 'vent', icon: '🪟', name: 'Vent Priest', classLabel: 'Support · Roof Oracle',
+    desc: '"Ventilation is either genius or arson. Usually both."',
+    stats: { endurance:7, agility:8, air:5, strategy:7, awareness:6, leadership:5 },
+    hp: 100, air: 28, color: '#00796B',
+    passive: 'Airflow Prophet: Vent actions reduce fire spread by 1 cell/turn',
+    gear: ['Axe of Vertical Wisdom', 'Chainsaw (at home)', 'Hubris']
+  },
+  {
+    id: 'rescue', icon: '⛑️', name: 'Rescue Rogue', classLabel: 'Rescue · Mayday Artisan',
+    desc: '"My hobby is finding people who are also having a very bad day."',
+    stats: { endurance:9, agility:7, air:6, strategy:6, awareness:7, leadership:6 },
+    hp: 110, air: 32, color: '#E65100',
+    passive: 'Guardian Spirit: Can perform Mayday actions without air penalty',
+    gear: ['Webbing of Salvation', 'Forcible Entry Kit', 'Lucky Sock']
+  },
+  {
+    id: 'hazmat', icon: '☣️', name: 'HazMat Hermit', classLabel: 'Specialist · Toxin Warlock',
+    desc: '"Level A suit and still thinks the scene smells funny."',
+    stats: { endurance:6, agility:4, air:10, strategy:8, awareness:9, leadership:5 },
+    hp: 95, air: 45, color: '#F9A825',
+    passive: 'Chem Resistance: Immune to hazmat damage on HazMat scenarios',
+    gear: ['Instrument That Beeps (reassuringly)', 'SDS Scrolls', 'Existential Dread']
+  }
+];
+
+// ==============================================================
+// DATA: SCENARIOS
+// ==============================================================
+const SCENARIOS = [
+  {
+    id:'sc01', icon:'🏠', name:'The Grill That Started It All',
+    difficulty:'easy', diffLabel:'Rookie Quest',
+    desc:'Residential working structure fire. Probable cause: Chad left the grill unattended to "just check one thing" inside.',
+    building:'Residential 2-story', time:'14:30', weather:'Clear 72°F',
+    objectives:['Confine fire to room of origin','Rescue 2 civilians','Protect exposures','Don\'t let Chad back inside'],
+    startFire:[[4,3],[4,4],[3,4]], civilians:[[2,3],[6,2]],
+    gridW:10, gridH:10, turns:20,
+    events:[
+      {turn:3, msg:'Propane tank detected in rear yard! Roll Awareness or add 🔥🔥 to map', roll:'awareness', success:'Tank secured. Neighbor Steve: "I told Chad that would happen."', fail:'BOOOM. Fire extends to deck. Chad yells "Not my fault!" from the lawn.'},
+      {turn:7, msg:'Victim found! Reports second victim "somewhere upstairs maybe"', roll:'awareness', success:'Thermal image locates victim in closet — classic hiding spot.', fail:'Spent 2 turns searching bathroom. Found 47 rubber ducks. No victim.'}
+    ],
+    lessons:['360° size-up before entry identifies hazards (NFPA 1710)','Propane tanks require defensive positioning','Civilian rescue priority: most endangered first'],
+    humor:'Chad has been named Honorary Cause of Loss. His grill, a Weber Spirit E-310, has been confiscated and inducted into the Emberforge Hall of Shame.',
+    whatif:'If you had coordinated ventilation with the attack line, fire would have tracked toward the vent opening rather than the stairwell. The victim on the second floor would have been found 2 turns earlier.'
+  },
+  {
+    id:'sc02', icon:'🏢', name:'Office Building Hellscape',
+    difficulty:'medium', diffLabel:'Journeyman Trial',
+    desc:'3-story commercial office fire. Alarm was silenced Monday because "it always goes off at 2pm." Today is Tuesday.',
+    building:'Commercial 3-story', time:'09:15', weather:'Overcast 58°F',
+    objectives:['Evacuate 200+ occupants','Control fire 2nd floor','Maintain Lobby Control','Prove the Incident Commander wrong (optional)'],
+    startFire:[[5,4],[6,4],[5,5],[6,5]], civilians:[[2,2],[8,2],[3,6],[7,6],[4,1]],
+    gridW:12, gridH:8, turns:25,
+    events:[
+      {turn:2, msg:'Elevator opens — contains 3 civilians, no fire. Also Gary from Accounting.', roll:'strategy', success:'Redirect elevator occupants via stairwell. Gary files a complaint anyway.', fail:'Someone hits the button to the fire floor. Gary is now a "rescue" objective.'},
+      {turn:6, msg:'IC declares "Defensive" but fire is still totally attackable!', roll:'strategy', success:'You diplomatically present thermal data. IC changes mind. Promoted later.', fail:'You argue over radio. Fire spreads while you both explain your positions.'},
+      {turn:12, msg:'HVAC unit distributes smoke to ALL floors. Classic.', roll:'awareness', success:'Maintenance shuts HVAC. Smoke vented. Three smoke alarms now go off in response.', fail:'Everyone on floor 3 needs rehab. You explain this at the critique.'}
+    ],
+    lessons:['ICS 300: Unity of Command prevents freelancing','Commercial buildings require verified alarm-to-dispatch protocols','HVAC shutdown is an early priority in multi-story fires'],
+    humor:'The building manager told dispatch the fire alarm "goes off all the time." The building now doesn\'t go off all the time. It doesn\'t go off at all. Because it\'s a total loss. Great job, "all the time" guy.',
+    whatif:'Establishing Lobby Control with a dedicated officer in Turn 1 would have reduced evacuation time by 4 turns. The Gary situation was unavoidable. Gary is always unavoidable.'
+  },
+  {
+    id:'sc03', icon:'🚗', name:'Vehicle Fire on the Freeway',
+    difficulty:'easy', diffLabel:'Starter Flame',
+    desc:'Commercial vehicle fire, highway median, fully involved. Motorists are filming. One is selling merch.',
+    building:'Highway / Open', time:'08:45', weather:'Windy 62°F gusting 25mph',
+    objectives:['Extinguish vehicle fire','Control traffic hazard','Protect exposures (other cars)','Prevent bystander injury — including the merch guy'],
+    startFire:[[5,4],[5,5]], civilians:[[3,3],[7,3],[4,6]],
+    gridW:12, gridH:8, turns:12,
+    events:[
+      {turn:2, msg:'Driver re-approaches vehicle for "my laptop." Laptop is now molten.', roll:'leadership', success:'Driver redirected. "The cloud," you explain. He cries, then agrees.', fail:'Driver reaches car. Driver is now also on fire. EMS activated.'},
+      {turn:5, msg:'Wind shift! Fire tracking toward you.', roll:'agility', success:'Team repositions smoothly. Crew 2 is already complaining about the move though.', fail:'Got smoked. Air depleted. Two of your guys need rehab.'}
+    ],
+    lessons:['Vehicle fires: always approach from uphill, upwind (IFSTA Ch. 12)','Establish scene control perimeter before fire attack','BLEVE risk from compressed gas vehicles — safe distance 300ft'],
+    humor:'The merch guy sold 47 "I Survived Rte 9 Inferno" shirts before law enforcement removed him. One firefighter was photographed in the background. He is now on the shirt.',
+    whatif:'A 300ft perimeter established at turn 1 would have cleared bystanders before the wind shift. The laptop was, medically speaking, already gone.'
+  },
+  {
+    id:'sc04', icon:'🏙️', name:'The High-Rise Nightmare',
+    difficulty:'hard', diffLabel:'Veteran Crucible',
+    desc:'22-story high-rise, fire on floor 14. Elevators still moving. Stairwells look worse than you remember from training.',
+    building:'High-Rise 22-story', time:'22:00', weather:'Clear, cold 34°F',
+    objectives:['Locate and attack fire floor 14','Establish Stairwell Support','Manage resource logistics below','Don\'t let anyone freewheel-rappel'],
+    startFire:[[5,4],[6,4],[5,5]], civilians:[[3,2],[8,2],[4,6],[6,1],[2,5]],
+    gridW:10, gridH:10, turns:35,
+    events:[
+      {turn:3, msg:'Standpipe pressure is wrong. Someone left it partially open. Again.', roll:'strategy', success:'Engineer corrects pressure. Flow achieved. Water tastes weird but works.', fail:'First attack team has no water. They stare at the nozzle philosophically.'},
+      {turn:8, msg:'Occupant shelter-in-place vs evacuate decision!', roll:'strategy', success:'Correct call per floor position relative to fire. Zero injuries. Textbook.', fail:'Unnecessary evacuation moves smoke-floor occupants through the smoke floor. Yikes.'},
+      {turn:15, msg:'Fire lieutenant reports "getting hot" on floor 14. Accountability check!', roll:'leadership', success:'All units accounted for. Rotate exposure. No one is alone.', fail:'Two firefighters freelanced to floor 16. Now they\'re lost. Mayday incoming.'}
+    ],
+    lessons:['High-rise protocol: attack team + lobby control + standpipe team are distinct assignments','SIP vs evacuate: determined by fire location relative to floor','Accountability on high-rise fires is a continuous IC function, not a one-time event'],
+    humor:'The firefighter who left the standpipe partially open remains anonymous. He knows who he is. He has been sleeping poorly since Tuesday.',
+    whatif:'Had you placed a resource staging officer on Floor 12 in Turn 5, the floor 16 freelancing incident would never have happened. Also: standpipe pre-connect drills. Every shift. Yes, all of them.'
+  },
+  {
+    id:'sc05', icon:'☣️', name:'HazMat: The Mystery Smell',
+    difficulty:'medium', diffLabel:'Toxin Trials',
+    desc:'Industrial complex, employees reporting "weird smell." Six already evacuated themselves — to the parking lot, not the wind direction.',
+    building:'Industrial / Chemical', time:'10:30', weather:'Clear 78°F, light breeze S→N',
+    objectives:['ID hazardous material','Isolate & deny entry','Protect downwind exposures','Explain to HR why the breakroom is now a decon station'],
+    startFire:[[6,4]], civilians:[[2,5],[3,2],[8,3],[7,6],[5,1]],
+    gridW:12, gridH:9, turns:20,
+    events:[
+      {turn:1, msg:'WHAT IS THE STUFF? No placards. No SDS. Gary\'s gone home.', roll:'awareness', success:'Emergency Response Guidebook consulted. Probable chlorine release. Glorious.', fail:'Team approaches without ID. Two members now have "mystery symptoms." Exciting!'},
+      {turn:5, msg:'Media arrives asking if this is terrorism.', roll:'leadership', success:'PIO activated, calm statement issued, media staged upwind. Efficient.', fail:'"No comment" repeated 8 times. Somehow makes it worse. Much worse.'},
+      {turn:10, msg:'Civilian downwind reports burning eyes.', roll:'strategy', success:'Evacuation radius expanded. Secondary decon established. Medical standby notified.', fail:'You forgot the downwind exposure. Seven people are having a very spicy afternoon.'}
+    ],
+    lessons:['HazMat: ISOLATE - DENY - NOTIFY before anything else (ERG process)','Placard/SDS ID is essential — never approach unidentified chemical releases','Wind direction determines hot/warm/cold zones — briefing must happen at scene edge'],
+    humor:'The "mystery smell" was traced to a mislabeled drum of industrial solvent that everyone agreed smelled like "a skunk ate a battery." OSHA is involved now. Gary has been located.',
+    whatif:'Approaching from the north (downwind) in turn 1 would have incapacitated the first two responders. The mystery smell had a very un-mysterious effect on human lungs at close range.'
+  },
+  {
+    id:'sc06', icon:'🌲', name:'Wildland Interface Chaos',
+    difficulty:'hard', diffLabel:'Smoke Season Special',
+    desc:'Wildland-urban interface fire threatening 40 structures. Wind at 20mph, humidity 8%, and the homeowner is refusing to evacuate because "it\'s just a little smoke."',
+    building:'WUI / Residential Cluster', time:'14:00', weather:'HOT 95°F, Red Flag Warning, 20mph SW',
+    objectives:['Triage and prioritize structures','Defend most defensible homes','Coordinate with Forestry Division','Convince Darrell to leave'],
+    startFire:[[1,1],[2,1],[1,2],[2,2],[3,1]], civilians:[[8,7],[6,5],[9,3],[4,8]],
+    gridW:12, gridH:10, turns:30,
+    events:[
+      {turn:2, msg:'Wind shift! Fire pivoting 45°. New threat sector revealed.', roll:'awareness', success:'You called it. Crews repositioned before it arrived. Legend status +1.', fail:'Fire outflanked two crews. Retreat required. Darrell waves from his porch.'},
+      {turn:7, msg:'Darrell is on the roof with a garden hose. He has named the fire "Kevin."', roll:'leadership', success:'"Darrell, Kevin will win. Get off the roof." He does. You are now his hero.', fail:'Darrell stays. Kevin consumes Darrell\'s woodpile. Darrell still confident.'},
+      {turn:12, msg:'Spot fire jumped containment line!', roll:'agility', success:'Strike team intercepts spot fire. Contained in 2 turns. Everyone exhales.', fail:'Spot fire reaches two additional homes. Property score takes the hit.'}
+    ],
+    lessons:['WUI: TRIAGE structures — defendable vs not (structure prep, clearance, access)','Red Flag conditions = low humidity + high wind = exponential fire behavior change','Never commit to a structure when the situation makes escape impossible'],
+    humor:'Darrell was eventually removed from the roof by his wife, Janet, who had been waiting in the car for 40 minutes and was "done with this." Janet is a hero. Kevin was defeated.',
+    whatif:'Pulling resources from indefensible structures in Turn 3 to focus on the three prepared homes would have saved an additional two structures. Darrell\'s roof stunt would have happened regardless. Janet confirmed this.'
+  },
+  {
+    id:'sc07', icon:'🚢', name:'Marine Vessel: SS Crispy',
+    difficulty:'hard', diffLabel:'Deep Water Disaster',
+    desc:'Commercial vessel fire in harbor. Engine room involved. Crew of 12, some accounted for. Tide is going out and so is the crew\'s morale.',
+    building:'Marine Vessel / Harbor', time:'03:15', weather:'Foggy, 55°F',
+    objectives:['Establish marine fire attack','Account for all 12 crew','Coordinate Coast Guard','Prevent fire spread to adjacent vessels (especially the fancy one)'],
+    startFire:[[6,5],[6,6],[7,5]], civilians:[[2,3],[9,4],[4,7],[3,2]],
+    gridW:12, gridH:9, turns:28,
+    events:[
+      {turn:3, msg:'Electrical systems still energized. Sea water + electricity = physics problem.', roll:'strategy', success:'Shore power disconnected. Engineer coordinated. Attack begins properly.', fail:'First crew gets "a feeling" and backs out. Good call. They\'re fine. Boat: less fine.'},
+      {turn:9, msg:'Coast Guard wants to cut a hole in the hull for drainage.', roll:'strategy', success:'Coordinated plan. Drainage controlled. Fire suppression effective.', fail:'Communication failure. Uncoordinated hole creates new ventilation path. Fire breathes.'}
+    ],
+    lessons:['Marine fires: shore power disconnect is priority zero before water attack','Coordinated multi-agency ICS is essential when Coast Guard is involved','Confined space and dead-end egress on vessels makes accountability critical'],
+    humor:'The "fancy one" was owned by a hedge fund manager who named it "Diversified Returns." It survived. The universe has a sense of humor, and it is chaotic neutral.',
+    whatif:'Staging a marine safety officer at the gangway in Turn 1 would have resolved crew accountability by Turn 4, freeing up two ICS positions for fire attack coordination.'
+  },
+  {
+    id:'sc08', icon:'🏥', name:'Hospital Fire: Bed 214',
+    difficulty:'extreme', diffLabel:'Legendary Trial',
+    desc:'Hospital wing fire, patient floor 4. Evacuate-in-place vs defend-in-place. 87 patients, many non-ambulatory. Sprinklers are — of course — under repair.',
+    building:'Hospital / Healthcare', time:'07:00', weather:'Clear 65°F',
+    objectives:['Protect in-place patients where possible','Evacuate ICU wing first','Control fire to room of origin','Don\'t run in the hallway (facility policy)'],
+    startFire:[[5,3],[6,3]], civilians:[[2,2],[8,2],[3,5],[7,5],[4,1],[6,6],[2,7]],
+    gridW:12, gridH:9, turns:30,
+    events:[
+      {turn:2, msg:'Hospital admin reports sprinkler system "partially offline for scheduled maintenance."', roll:'strategy', success:'Manual suppression team staged. Fire attack goes manual. It\'s going to be a day.', fail:'You expected suppression assist that never came. Fire doubles in 2 turns.'},
+      {turn:5, msg:'Non-ambulatory patient wing — evacuation requires staff + FF coordination.', roll:'leadership', success:'Unified command with nursing staff established. Evacuation proceeds systematically.', fail:'Improvised evacuation chaos. Two patients reach wrong floor. One is fine with it.'},
+      {turn:10, msg:'Smoke in the HVAC — entire wing now has visibility issues.', roll:'awareness', success:'HVAC shutdown executed correctly. Smoke halts. Crews can navigate.', fail:'Smoke distributed to 3 additional wings. This is a critiqued event for decades.'}
+    ],
+    lessons:['Healthcare occupancies require Defend-In-Place AND evacuate plans simultaneously (NFPA 99)','Unified Command with facility staff is not optional — it\'s required','Non-ambulatory patient movement is a pre-planned function, not improvised'],
+    humor:'The "no running in hallways" policy was technically not violated. Firefighters moved at "a brisk walk of urgency." The hospital noted this in their incident summary and called it "appreciated.",',
+    whatif:'A pre-designated patient staging area on Floor 2 (identified in Turn 1 with the nursing supervisor) would have reduced patient evacuation time by 6 turns. That\'s potentially two additional saves.'
+  },
+  {
+    id:'sc09', icon:'🏗️', name:'Under Construction: No Map Exists',
+    difficulty:'hard', diffLabel:'Blueprint Blues',
+    desc:'Five-story wood-frame under construction, multiple floors involved. No sprinklers. No exits as designed. No one can find the site plan.',
+    building:'Type V Wood Frame, Under Construction', time:'02:30', weather:'Windy 48°F',
+    objectives:['Defensive vs offensive decision','Protect adjacent completed buildings','Account for any homeless shelter-in-place','Don\'t fall through the floor (it\'s new but that\'s worse)'],
+    startFire:[[4,3],[5,3],[4,4],[5,4],[6,3]], civilians:[[2,7],[9,2]],
+    gridW:12, gridH:9, turns:22,
+    events:[
+      {turn:1, msg:'Chief wants offensive attack. Building has zero completed stairwells.', roll:'strategy', success:'Defensive stance selected. Exposed structures protected. Building is a total loss, correctly.', fail:'Crew enters. Floor system is engineered lumber. Floor system fails at turn 4. Mayday.'},
+      {turn:6, msg:'Probable homeless occupants. Thermal shows heat sources near west wall.', roll:'awareness', success:'Confirmed — 2 civilians. Exterior search locates and removes.', fail:'Missed heat source. 2 civilians unreported. Score penalty. Serious training point.'}
+    ],
+    lessons:['Type V lightweight construction fails FAST — early defensive is often right call','Under-construction fires: no sprinklers, no proper egress, unstable floors','360 size-up identifies occupancy status clues even without a site plan'],
+    humor:'The site plan was later found in the project manager\'s truck. The truck was in Phoenix. The manager was also in Phoenix, at a conference called "Building Better Buildings." The irony is noted.',
+    whatif:'Going offensive with lightweight construction under fire load is statistically when FF fatalities occur. The correct answer was defensive at Turn 1. The building was not worth it.'
+  },
+  {
+    id:'sc10', icon:'🎆', name:'4th of July: Everything Is On Fire',
+    difficulty:'medium', diffLabel:'Patriot Problem',
+    desc:'Multi-point grass/brush fire following illegal fireworks show. Three separate ignition points. Crowd of 300 refuses to leave. Someone is STILL shooting fireworks.',
+    building:'Park / Open Space', time:'22:30', weather:'Dry 82°F, gusty SW',
+    objectives:['Attack 3 ignition points simultaneously','Evacuate civilian crowd','Locate fireworks operator','Don\'t actually arrest anyone (that\'s PD)'],
+    startFire:[[2,2],[8,5],[5,8]], civilians:[[4,4],[6,3],[3,7],[7,2],[5,5],[4,6]],
+    gridW:12, gridH:10, turns:18,
+    events:[
+      {turn:2, msg:'ANOTHER firework launched! New ignition on north edge.', roll:'awareness', success:'Unit pre-staged catches it early. Four ignitions are manageable. Barely.', fail:'Fifth ignition point. You now have more fires than units. Math is bad.'},
+      {turn:5, msg:'Civilian with phone approaches crew asking "Is this bad?"', roll:'leadership', success:'Calm, clear direction. Civilian assists directing crowd away. Unexpected hero.', fail:'"Please step back." "But I\'m filming." Eight minutes later, you\'re on the news.'}
+    ],
+    lessons:['Multi-point ignitions require resource allocation decisions — triage the fire like patients','Grass/brush fire in wind: establish anchor points, flank — never direct head attack','Civilian management at outdoor incidents is a dedicated function, not an afterthought'],
+    humor:'The fireworks operator was found by his own Instagram livestream. He had 40,000 viewers. He now has a citation and 80,000 followers. Freedom.',
+    whatif:'Splitting into three dedicated 2-person attack teams in Turn 1 with an IC free for resource coordination would have contained all three initial ignitions before wind spread. The fourth one would have still happened. Chad is related to the fireworks guy.'
+  },
+  {
+    id:'sc11', icon:'🏛️', name:'Historic Structure: Don\'t Break It',
+    difficulty:'hard', diffLabel:'Preservation Peril',
+    desc:'19th century courthouse, balloon-frame construction, fire in void spaces. Fire marshal is on scene and emotionally invested. So is the mayor.',
+    building:'Historical / Balloon Frame', time:'11:00', weather:'Clear 70°F',
+    objectives:['Confine fire to void space','Preserve structure as much as possible','Manage political pressure (mayor is texting the IC)','Do not axe the period-correct woodwork'],
+    startFire:[[4,2],[5,2],[4,3]], civilians:[[2,6],[8,6]],
+    gridW:10, gridH:9, turns:25,
+    events:[
+      {turn:3, msg:'Fire is in the balloon-frame void — can run floor to floor with zero warning.', roll:'strategy', success:'Ceiling opened systematically. Fire chased and cut off. Void collapse avoided.', fail:'Fire traveled two floors through void. Now you\'re opening the ceiling AND the roof. Mayor is typing.'},
+      {turn:8, msg:'Mayor texts IC: "Don\'t wreck the 1887 balcony railing."', roll:'leadership', success:'IC relays proportional response. Balcony accessed without rail damage. Mayor hearts the update.', fail:'Crew uses balcony for access. Railing from 1887 becomes debris from 2024. Viral moment.'}
+    ],
+    lessons:['Balloon frame: fire can travel from basement to attic in minutes without horizontal fire stops','Historic structures = modified size-up + salvage priority early + unique void considerations','IC must manage political/public pressure without compromising tactical decisions'],
+    humor:'The mayor later commissioned a mural of the courthouse. It is beautiful. One firefighter asked if the mural could also include "the part where we saved it." The mayor agreed. The railing is not in the mural.',
+    whatif:'Opening the ceiling in the 1st floor corridor at Turn 2 — rather than waiting for visible extension — would have confirmed void travel and allowed a cut-off attack 4 turns earlier. Historic preservation starts with early identification, not late heroics.'
+  },
+  {
+    id:'sc12', icon:'⛽', name:'Gas Station Inferno',
+    difficulty:'medium', diffLabel:'Pump Panic',
+    desc:'Gas station fire, one car at pump fully involved, proximity to underground storage tanks. Driver is outside, uninjured, and filming herself react.',
+    building:'Gas Station / Fuel Facility', time:'16:20', weather:'Clear 88°F',
+    objectives:['Protect underground tanks from heat exposure','Extinguish vehicle fire','Evacuate structure and patrons','Ensure TikToker doesn\'t go viral with an incident on your watch'],
+    startFire:[[5,5],[5,6]], civilians:[[3,3],[7,3],[4,7],[8,6]],
+    gridW:10, gridH:9, turns:15,
+    events:[
+      {turn:2, msg:'Canopy above pumps is aluminum — will fail quickly under fire load.', roll:'awareness', success:'Canopy threat recognized. Attack team repositioned. Canopy fails. No injuries.', fail:'Team under canopy when it fails. Emergency egress. No injuries. Very close call.'},
+      {turn:6, msg:'Underground tank vent pipes are venting vapor from heat.', roll:'strategy', success:'Cool-and-contain on tanks. Utility company notified. Vapor controlled.', fail:'Tank vapor ignites. Fire doubles. Underground storage is now a full incident.'}
+    ],
+    lessons:['Gas station fires: cool the tanks, not just the car — BLEVE potential from UST','Aluminum canopy structures fail rapidly under fire — position teams accordingly','Identify and notify utility companies early for gas/fuel infrastructure incidents'],
+    humor:'The TikToker\'s reaction video reached 2 million views. She tagged the fire department. The department account replied: "Please evacuate the area." She quote-retweeted it. 4 million views. You are in the background.',
+    whatif:'A proactive 100-foot perimeter at Turn 1 would have removed civilians (including the content creator) before the canopy failure. The video would have been less dramatic and only 200k views. A worthy trade.'
+  },
+  {
+    id:'sc13', icon:'🚆', name:'Train Derailment: Spicy Cargo',
+    difficulty:'extreme', diffLabel:'Rail Roulette',
+    desc:'Freight train derailment, multiple cars. Car 7 is placarded 1203 (gasoline). Car 12 has no placard and smells like regret.',
+    building:'Rail Corridor / Industrial', time:'06:45', weather:'Foggy, 52°F, low vis',
+    objectives:['Identify all hazmat cars','Establish hot/warm/cold zones','Protect residential neighborhood 500ft north','Figure out Car 12'],
+    startFire:[[5,3],[6,3],[5,4]], civilians:[[2,2],[9,5],[3,7]],
+    gridW:14, gridH:9, turns:30,
+    events:[
+      {turn:1, msg:'ERG lookup: 1203 = Gasoline. Zone = 300ft min. You are at 150ft. Math.', roll:'agility', success:'Units repositioned without incident. Nobody mentions the original staging location.', fail:'Unit is now inside the hot zone and doesn\'t know it yet. Take damage.'},
+      {turn:8, msg:'Car 12: no placard, no manifest, conductor "thinks" it\'s empty.', roll:'awareness', success:'Gas detector shows VOC spike. Car is NOT empty. HazMat called for ID.', fail:'Assumed empty. It is not. It is very much the opposite of empty.'},
+      {turn:15, msg:'Railyard dispatcher finds manifest. Car 12: potassium permanganate. Oxidizer.', roll:'strategy', success:'Isolation expanded, foam attack avoided. Correct extinguishing agent requested.', fail:'Water used on oxidizer. You have created a new and exciting problem.'}
+    ],
+    lessons:['ERG distances are minimums — fog/wind can extend danger zones significantly','Unknown placard = maximum caution until ID — approach as if worst case','Oxidizers and flammables have different suppression requirements — always ID before committing'],
+    humor:'The conductor\'s manifest was from 2019. The train was rerouted four times. Car 12\'s contents had not been updated in the system since the Obama administration. Car 12 did not care.',
+    whatif:'Treating Car 12 as a worst-case hazmat from Turn 1 — full ID protocol before approach — would have saved 4 turns of incorrect suppression and a very educational chemistry moment.'
+  },
+  {
+    id:'sc14', icon:'🏫', name:'School Fire: Please, Not Now',
+    difficulty:'hard', diffLabel:'Back-to-School Nightmare',
+    desc:'Elementary school fire, 3rd floor storage room, during school hours, 480 students. Fire alarm went off. 200 kids evacuated. 280 are unaccounted for.',
+    building:'School / Educational', time:'10:15', weather:'Windy 62°F',
+    objectives:['Verify full evacuation','Control fire 3rd floor','Establish command with school admin','Don\'t lose a single student — yes, including the one hiding in the bathroom'],
+    startFire:[[6,2],[7,2]], civilians:[[2,3],[8,3],[3,6],[7,6],[4,1],[2,7],[9,1],[5,8]],
+    gridW:12, gridH:10, turns:25,
+    events:[
+      {turn:2, msg:'Principal reports "class lists at 85% — 72 students unaccounted."', roll:'leadership', success:'Accountability system established with class lists + teacher confirmation. 68 students confirmed in 2 turns.', fail:'Freelance search without system. Takes 7 turns. 4 students found in library (they were fine, reading).'},
+      {turn:6, msg:'Parent arrives at scene. Refuses to leave. Crying. Understandable.', roll:'leadership', success:'Parent reunification area established. Parent updated, moved to safe area with PIO.', fail:'Parent gets through to building. Now you have a civilian AND parents as rescue priorities.'},
+      {turn:10, msg:'Last 4 unaccounted students found: hiding in a storage closet because "the alarm is scary."', roll:'awareness', success:'Systematic search locates them. All four are fine. One has a juice box. He shares.', fail:'Closet search skipped. Fire extends to storage wing. 4-student rescue now also a fire rescue.'}
+    ],
+    lessons:['School fires: teacher accountability via class list is the fastest student accounting system','Reunification areas must be established BEFORE parents arrive — reactive is too late','Systematic search grid is faster than random search, always'],
+    humor:'The juice box kid gave his Capri Sun to a firefighter. It was warm. It was fruit punch. It was the best drink anyone has ever had. The firefighter cried. Nobody saw it.',
+    whatif:'A parent reunification site established at the school\'s pre-planned assembly area (identified with the principal at Turn 1) would have contained the parent situation entirely. The 4 hiding students would still have needed finding. They always do.'
+  },
+  {
+    id:'sc15', icon:'🌉', name:'Bridge Fire: You\'re on an Island Now',
+    difficulty:'extreme', diffLabel:'Structural Jeopardy',
+    desc:'Tanker truck fire on a bridge. Bridge is now the fire. Access from one side only. Structure may fail. Wind is coming from the bad direction.',
+    building:'Bridge / Highway Structure', time:'14:00', weather:'Clear but gusty, 75°F, NE wind',
+    objectives:['Extinguish tanker fire','Prevent bridge structural failure','Remove occupants from vehicles trapped on bridge','Get off the bridge before it gets off you'],
+    startFire:[[5,4],[6,4],[5,5],[6,5]], civilians:[[3,3],[8,3],[4,6],[7,6],[2,5]],
+    gridW:12, gridH:9, turns:20,
+    events:[
+      {turn:3, msg:'Structural engineer (via phone) says "3-4 minutes before load capacity changes."', roll:'strategy', success:'Immediate withdrawal + foam attack from aerial position. Bridge wobbles but holds.', fail:'Crew stays on structure too long. Bridge structural alarm triggers. Emergency egress ordered.'},
+      {turn:7, msg:'Two civilian vehicles still on bridge, drivers won\'t exit cars.', roll:'leadership', success:'"The bridge might fall. You should get out of the car." They get out of the car.', fail:'"Please exit." "Is it safe?" This conversation costs you 2 turns and maybe a bridge.'}
+    ],
+    lessons:['Bridge fires: structural integrity timeline drives all decisions — get engineering input ASAP','Aerial suppression from safe positioning when structure failure is possible','Civilian removal from danger area is not optional — it\'s a priority that runs parallel to suppression'],
+    humor:'The tanker driver reported the fire started "about 4 minutes ago." The structural engineer was informed. There was a pause. The engineer said, "Wow." This is now a case study slide.',
+    whatif:'Immediate foam application via aerial unit from the east approach in Turn 1 — without placing crews on the bridge — would have achieved fire control by Turn 5. The bridge would have survived intact. Dramatically less cool story though.'
+  }
+];
+
+// ==============================================================
+// DATA: HUMOR POOLS
+// ==============================================================
+const HUMOR = {
+  diceFlavorHigh: [
+    "Natural 20! The fire saw your confidence and retreated. Tactically.",
+    "Critical Success! Your ancestors are embarrassed by how good you are.",
+    "Blessed by the Ember Gods. Or you just got lucky. Probably lucky.",
+    "Outstanding roll. Your bunker gear suddenly fits better. It doesn't, but it feels that way.",
+    "The fire backed up. Even it respects the effort."
+  ],
+  diceFlavorLow: [
+    "Critical fail. The hose disagreed with your life choices.",
+    "Rolled a 1. The fire laughed. We heard it.",
+    "The dice have forsaken you. And honestly, after that move, fair.",
+    "Natural 1. Your probie academy instructor is somewhere cringing and doesn't know why.",
+    "Complete failure. On the bright side, this is now a learning moment. For everyone."
+  ],
+  diceFlavorMid: [
+    "Partial success. You got the job done. Mostly. Somewhat. Adjacent to.",
+    "Not terrible. Not great. The fire is unimpressed but retreating.",
+    "Competent. Functional. Unremarkable. Exactly what a Wednesday IC looks like.",
+    "You succeeded with the grace of someone who definitely practiced this.",
+    "A solid 12. The middle child of dice rolls. Valid."
+  ],
+  radioQuips: [
+    "📻 Command from Ladder 3: 'We're fine. The door just... wasn't agreeing with us.'",
+    "📻 Dispatch: 'Engine 4, what's your ETA?' Engine 4: 'We're here. Have been for 6 minutes.'",
+    "📻 Command: 'Any unit with a ceiling hook, please advise.' ...Silence...",
+    "📻 Ladder 2: 'Roof team to Command — it's HOT up here.' Command: 'Copy, confirmed hot.'",
+    "📻 'All units, Incident Command is establishing... uh, hold on...'",
+    "📻 Engine 7: 'We've got a 1-3/4 in position.' IC: 'Copy. How's the water?' E7: 'We're working on that.'",
+    "📻 Rescue 1: 'We've located the occupant.' Dispatch: 'Copy.' R1: 'She's making us tea.'",
+    "📻 'Command to all units: Size-up is... complicated. Stand by.'",
+    "📻 Ladder 3: 'We went vertical. It seemed good at the time.'",
+    "📻 'Battalion 1, how's suppression?' 'We're discussing it as a team.'"
+  ],
+  attackSuccess: [
+    "Water on the dragon! The fire wyrm retreats with a dramatic hiss. GPM: optimal. Dignity: intact.",
+    "Direct hit! The blaze staggers back. Your nozzle work is technically beautiful.",
+    "The fire door holds, the line advances. This is the job.",
+    "Suppression effective! The fire acknowledges your authority and begins cooling.",
+    "Pattern locked. The fire has nowhere to run. Except three other rooms."
+  ],
+  attackFail: [
+    "Water went... not where the fire is. A valiant attempt at adjacent suppression.",
+    "The fire ignored you. Professionally. With disdain.",
+    "Low flow rate. Was the gate left closed? No one will admit it was the gate.",
+    "The attack line kinked at the worst moment. It always kinks at the worst moment.",
+    "You hit smoke. The smoke said 'thank you' and kept moving."
+  ],
+  searchSuccess: [
+    "Search complete! Civilian located — conscious, scared, holding a cat. The cat is fine.",
+    "Thermal gives you a hit in the bedroom. Classic. The door was closed. Classic.",
+    "Search team clears the floor systematically. Zero freelancing. Zero drama. Beautiful.",
+    "Victim located under the bed. They knew to get low. Somebody did training right.",
+    "All clear, primary. The room is empty except for 400 IKEA bags and regret."
+  ],
+  searchFail: [
+    "Search pattern broke down. Someone went off on their own. That person will be discussed.",
+    "Thermal was fogged over. You searched with your feelings. Feelings lied.",
+    "Victim missed. They were in the bathroom. It's always the bathroom.",
+    "Search was... spirited but uncoordinated. Like jazz, but on fire.",
+    "Primary search incomplete. IC is already composing the critique email in their head."
+  ],
+  eventHumor: [
+    "The fire door decided today was its last day. It was right.",
+    "A smoke detector went off. Not in this building. Just — somewhere, philosophically.",
+    "A ceiling fan fell. It was already on fire, so technically: progress?",
+    "The radio garbled the message. What you received: 'something something water something mayday maybe.' Classic.",
+    "A cat has been found. The cat is fine. The cat is judging everyone present."
+  ],
+  maydayCall: [
+    "MAYDAY MAYDAY MAYDAY! Structure speaking to crew in ways it shouldn't.",
+    "MAYDAY called! RIT activates. The door is also now on the team.",
+    "MAYDAY! Someone made a discovery about floor structural integrity. Via falling.",
+    "MAYDAY declared. All units, all units. The fire wyrm has counterattacked.",
+    "MAYDAY MAYDAY! Conditions deteriorated faster than the size-up suggested. Noted for critique."
+  ],
+  victoryText: [
+    "The fire wyrm has been vanquished! The Emberforge Guild stands victorious. Mostly uninjured. Emotionally complex.",
+    "Incident terminated! All objectives met. The building may never be the same, but the people inside are.",
+    "Outstanding performance. The fire has been submitted a formal letter of defeat.",
+    "Mission complete. The crew will talk about this one for years. Some of it will even be accurate.",
+    "Total victory. The debrief will be legendary. Mostly for the jokes."
+  ],
+  defeatText: [
+    "The fire wyrm wins this round. But the debrief is WHERE LEGENDS ARE FORGED.",
+    "Incident terminated — unfavorably. The fire has written a Yelp review of your tactics. One star.",
+    "Mission failed. The building is a total loss. The crew is safe. The critique will not be.",
+    "Defeat acknowledged. The Emberforge Guild retreats to the training room. Immediately.",
+    "You were beaten by a chemical reaction. It happens. Own it. Fix it. Try again."
+  ]
 };
 
-// ─── VIRTUES (Complete) ───────────────────────────────────────────────────────
-const VIRTUES = {
-  L: { key:"L", label:"Love", icon:"❤️", tagline:"Others-first in a me-first culture", color:"#ff4d4d", bg:"#fff0f0", border:"#ff8c00",
-       scoreMeaning: "0=Never • 1=Rarely • 2=Sometimes • 3=Consistently puts others first",
-       strong: ["Celebrates teammates' success", "Shows genuine kindness", "Puts team above self"],
-       weak:   ["Selfish on and off the field", "Dismisses or ignores teammates", "Only cheers for own highlights"],
-       develop: ["After each game, name one teammate who helped you win", "Do one act of encouragement before you leave the field", "Pray: 'Lord, help me love my teammates the way You love me'"] },
-  P: { key:"P", label:"Peace", icon:"☮️", tagline:"Calm anchored in Christ", color:"#00b36b", bg:"#f0fff4", border:"#ff8c00",
-       scoreMeaning: "0=Constant anxiety • 1=Occasional calm • 2=Usually calm • 3=Peace that guards the heart",
-       strong: ["Stays composed under pressure", "Calms teammates in tense moments", "Bounces back quickly from mistakes"],
-       weak:   ["Anxious or panicked when things go wrong", "Spreads tension to teammates", "Dwells on errors during play"],
-       develop: ["Practice three slow breaths before any big moment", "Write down one worry this week and give it to God in prayer", "Memorize Phil. 4:7 — let it anchor your pregame routine"] },
-  S: { key:"S", label:"Self-Control", icon:"🛡️", tagline:"Responding instead of reacting", color:"#0077cc", bg:"#f0f8ff", border:"#ff8c00",
-       scoreMeaning: "0=Frequent outbursts • 1=Improving • 2=Usually controlled • 3=Strong self-discipline",
-       strong: ["Responds to bad calls without blowing up", "Keeps emotions in check under provocation", "Leads by example in discipline"],
-       weak:   ["Frequent outbursts or meltdowns", "Argues with officials or coaches", "Lets frustration hurt performance"],
-       develop: ["Identify your #1 trigger — name it, then make a plan for it", "After a bad call, count to 5 before you react", "Ask a trusted teammate to hold you accountable this week"] },
-  G: { key:"G", label:"Gentleness", icon:"🌿", tagline:"Strength under control", color:"#9c4dff", bg:"#f8f0ff", border:"#ff8c00",
-       scoreMeaning: "0=Often harsh • 1=Sometimes gentle • 2=Usually gentle • 3=Strength under control",
-       strong: ["Encourages struggling teammates", "Competes hard without being cruel", "Uses words that build up, not tear down"],
-       weak:   ["Often harsh or cutting with words", "Intimidates or belittles others", "Confuses meanness with toughness"],
-       develop: ["Before criticizing a teammate, ask: 'Is this kind AND true?'", "Find one struggling player this week and intentionally encourage them", "Journal: where did strength AND gentleness show up together today?"] },
-  H: { key:"H", label:"Humility", icon:"🙏", tagline:"Playing from identity, not for identity", color:"#ff8c00", bg:"#fff8f0", border:"#ff8c00",
-       scoreMeaning: "0=Very prideful • 1=Occasional humility • 2=Growing humility • 3=Consistently humble",
-       strong: ["Credits teammates and coaches for success", "Accepts coaching without defensiveness", "Secure enough to celebrate others"],
-       weak:   ["Takes credit, deflects blame", "Gets defensive when corrected", "Needs to be the star"],
-       develop: ["After your next win, publicly credit two specific teammates", "When corrected by a coach, respond: 'Thank you, I'll work on that'", "Ask yourself: 'Am I playing TO prove something or FROM knowing who I am?'"] },
-  Gr: { key:"Gr", label:"Gratitude", icon:"🙌", tagline:"Thankful in all circumstances", color:"#ffaa00", bg:"#fffdf0", border:"#ff8c00",
-       scoreMeaning: "0=Very entitled • 1=Occasional thanks • 2=Usually grateful • 3=Thankful in all circumstances",
-       strong: ["Thanks coaches, officials, and opponents", "Grateful for the opportunity to compete", "Positive attitude win or lose"],
-       weak:   ["Entitled attitude about playing time or roles", "Rarely thanks others", "Complains about conditions, calls, or teammates"],
-       develop: ["Start every practice with one thing you're grateful for about this team", "Write a one-line thank-you to a coach or teammate this week", "After a loss, find three genuine things to be thankful for before you leave"] },
-  J: { key:"J", label:"Joy", icon:"🎉", tagline:"Delight that outlasts the score", color:"#ff6600", bg:"#fff4f0", border:"#ff8c00",
-       scoreMeaning: "0=Joy is gone • 1=Rare joy • 2=Usually joyful • 3=Consistent delight",
-       strong: ["Genuine enjoyment of the game", "Joy that doesn't depend on the scoreboard", "Lifts the energy of those around them"],
-       weak:   ["Only happy when winning", "Drains team energy with negativity", "Has lost the love of the game"],
-       develop: ["Recall why you first fell in love with this sport — write it down", "Find one moment in each practice to just enjoy the game", "Remind yourself: the scoreboard is temporary, but who you're becoming is not"] }
+// ==============================================================
+// DATA: BADGES
+// ==============================================================
+const BADGES = [
+  { id:'firstblood', label:'🩸 First Drop', desc:'Completed your first incident.' },
+  { id:'nozzlejockey', label:'🪣 Nozzle Jockey', desc:'Attack fire 5 times in one incident.' },
+  { id:'tactician', label:'📋 Ember Tactician', desc:'Issued commands 3 times in one incident.' },
+  { id:'lifesaver', label:'💛 Life Saver', desc:'Rescued 3+ civilians in one incident.' },
+  { id:'jellomaster', label:'🟡 Jell-O Slip Master', desc:'Failed a roll and immediately rerolled successfully.' },
+  { id:'radiolover', label:'📻 Radio Personality', desc:'Used Radio Quip 5 times in one session.' },
+  { id:'speedrun', label:'⚡ Speed Incident', desc:'Completed incident in under 10 turns.' },
+  { id:'maydaysurvivor', label:'🚨 Mayday & Survived', desc:'Called a Mayday and resolved it.' },
+  { id:'perfectsizeup', label:'👁️ Eagle-Eye Size-Up', desc:'Performed Size-Up before any other action.' },
+  { id:'chadremembers', label:'🏆 Chad Remembers', desc:'Played the Chad scenario and saved the house.' },
+  { id:'diplomaticvictory', label:'🕊️ Diplomatic Victory', desc:'Won without calling a Mayday.' },
+  { id:'crispy', label:'🔥 Crispy Around the Edges', desc:'Survived with less than 20 HP.' },
+  { id:'allclear', label:'✅ All Clear', desc:'Completed all objectives in one incident.' },
+  { id:'darrellconvinced', label:'🏚️ Convinced Darrell', desc:'Successfully evacuated a stubborn civilian.' },
+  { id:'historian', label:'📚 Lore Master', desc:'Read all training lessons in one session.' }
+];
+
+// ==============================================================
+// DATA: PROCEDURAL SCENARIO GENERATOR PARTS
+// ==============================================================
+const GEN = {
+  buildingTypes:['Single-family residential','Commercial strip mall','Apartment complex (4-story)','Detached garage','Church / Assembly','Restaurant / Kitchen','Auto shop','Warehouse','Hotel / Motel','School'],
+  times:['02:15 (overnight)','07:00 (morning rush)','12:30 (peak occupancy)','15:45 (school dismissal)','22:00 (late night)'],
+  weather:['Clear 72°F','Hot 95°F Red Flag','Windy 58°F gusting 30mph','Foggy 45°F','Freezing rain 28°F'],
+  complications:['Working fire in void space','Occupant refusing to evacuate','Second floor collapse concern','Pressurized gas cylinder inside','Hoarder conditions (+2 fire spread)','Reported victim unaccounted','Malfunctioning hydrant','Ladder access compromised','Electrical hazard active','Unknown occupancy count'],
+  objectives:[
+    'Confine fire to room of origin',
+    'Rescue reported victim',
+    'Protect adjacent exposure',
+    'Maintain crew accountability',
+    'Perform primary search',
+    'Establish water supply',
+    'Ventilate effectively'
+  ]
 };
 
-const SCORE_LABELS = ["Missing", "Emerging", "Developing", "Strong"];
+// ==============================================================
+// STATE
+// ==============================================================
+const State = {
+  player: null,
+  scenario: null,
+  turn: 0,
+  phase: 'sizeup', // sizeup, action, fire, events, end
+  hp: 100,
+  air: 30,
+  maxHp: 100,
+  maxAir: 30,
+  risk: 0, // 0-10
+  civScore: 100,
+  propScore: 100,
+  tacScore: 0,
+  objectives: [],
+  objectiveStatus: [], // 'active','done','failed'
+  grid: [], // 2D array of cells
+  gridW: 10,
+  gridH: 10,
+  civilians: [],
+  fireSpread: [],
+  actions: [],
+  actionsLeft: 3,
+  radioCount: 0,
+  badges: [],
+  attackCount: 0,
+  commandCount: 0,
+  rescueCount: 0,
+  maydayCalled: false,
+  firstActionWasSizeUp: false,
+  jelloUsed: false,
+  lastRollFailed: false,
+  log: [],
+  campaignProgress: 0,
+  leaderboard: [],
+  guildXP: 0,
+  guildLevel: 1,
+  sessionBadges: []
+};
 
-// ─── HELPERS ──────────────────────────────────────────────────────────────────
-function getCombo(scores) {
-  const strong = Object.values(scores).filter(v => v === 3).length;
-  const developing = Object.values(scores).filter(v => v >= 2).length;
-  const avg = (Object.values(scores).reduce((a,b) => a + b, 0) / 7).toFixed(1);
+// ==============================================================
+// CANVAS GRID
+// ==============================================================
+const CELL = 48;
+const CELL_TYPES = {
+  FLOOR: 0, FIRE: 1, SMOKE: 2, WALL: 3,
+  CIVILIAN: 4, RESCUED: 5, WATER: 6, VOID: 7
+};
+const CELL_COLORS = {
+  0: '#2a2a2a', // floor
+  1: null,      // fire (animated)
+  2: '#4a4a4a', // smoke
+  3: '#555',    // wall
+  4: '#FFD54F', // civilian
+  5: '#66BB6A', // rescued
+  6: '#4FC3F7', // water
+  7: '#111'     // void
+};
 
-  if (strong >= 5) return { label: "Kingdom Competitor", icon: "🏆", desc: `Avg ${avg}/3`, color: C.orange, progress: 95 };
-  if (developing >= 6) return { label: "Strong Disciple", icon: "🌟", desc: `Avg ${avg}/3`, color: C.green, progress: 85 };
-  return { label: "Developing Disciple", icon: "🌱", desc: `Avg ${avg}/3`, color: "#fd7e14", progress: Math.round(developing / 7 * 100) };
+// Canvas context
+let ctx = null;
+let titleCtx = null;
+let animFrame = null;
+let titleAnimFrame = null;
+let fireParticles = [];
+let smokeParticles = [];
+let gameTime = 0;
+
+// ==============================================================
+// UI UTILITIES
+// ==============================================================
+const UI = {
+  showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  },
+
+  toast(msg, type='fire', duration=3000) {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), duration);
+  },
+
+  log(msg, cls='') {
+    const logEl = document.getElementById('game-log');
+    const div = document.createElement('div');
+    div.className = `log-entry ${cls}`;
+    div.textContent = msg;
+    logEl.appendChild(div);
+    const wrap = document.getElementById('game-log-wrap');
+    wrap.scrollTop = wrap.scrollHeight;
+    State.log.push({msg, cls});
+  },
+
+  openModal(html) {
+    document.getElementById('modal-content').innerHTML = html;
+    document.getElementById('modal-overlay').classList.add('active');
+  },
+
+  closeModal() {
+    document.getElementById('modal-overlay').classList.remove('active');
+  },
+
+  updateSidebar() {
+    const p = State.player;
+    if (!p) return;
+    document.getElementById('sb-hero-name').textContent = p.name;
+    document.getElementById('sb-hero-class').textContent = p.classLabel + ' · Lv ' + State.guildLevel;
+    document.getElementById('sb-hp-text').textContent = `${State.hp}/${State.maxHp}`;
+    document.getElementById('sb-hp-bar').style.width = Math.max(0,(State.hp/State.maxHp)*100) + '%';
+    document.getElementById('sb-air-text').textContent = `${State.air}/${State.maxAir}`;
+    document.getElementById('sb-air-bar').style.width = Math.max(0,(State.air/State.maxAir)*100) + '%';
+    document.getElementById('sb-civ-score').textContent = State.civScore;
+    document.getElementById('sb-prop-score').textContent = State.propScore;
+    document.getElementById('sb-tac-score').textContent = State.tacScore;
+    document.getElementById('sb-turns').textContent = State.turn;
+    document.getElementById('turn-badge').textContent = `Turn ${State.turn}`;
+    document.getElementById('phase-badge').textContent = {
+      sizeup:'📋 SIZE-UP', action:'⚔️ ACTION', fire:'🔥 FIRE SPREADS', events:'⚡ EVENTS', end:'🏁 ENDED'
+    }[State.phase] || State.phase;
+    // Risk meter
+    const riskEl = document.getElementById('risk-meter');
+    riskEl.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const pip = document.createElement('div');
+      pip.className = 'risk-pip';
+      if (i < State.risk) {
+        pip.classList.add(State.risk <= 3 ? 'low' : State.risk <= 6 ? 'med' : State.risk <= 8 ? 'high' : 'crit');
+      }
+      riskEl.appendChild(pip);
+    }
+    const labels = ['LOW — You\'re Fine. Probably.','MODERATE — Pay Attention.','HIGH — Situational Awareness: NOW.','CRITICAL — Exit Your Ego First.'];
+    document.getElementById('risk-label').textContent = labels[Math.min(3, Math.floor(State.risk/2.5))];
+    document.getElementById('risk-label').style.color = ['var(--safe)','var(--gold)','var(--ember)','#D50000'][Math.min(3, Math.floor(State.risk/2.5))];
+    // Danger overlay
+    document.getElementById('danger-overlay').classList.toggle('active', State.risk >= 9);
+    // Objectives
+    const objList = document.getElementById('objectives-list');
+    objList.innerHTML = '';
+    State.objectives.forEach((o, i) => {
+      const st = State.objectiveStatus[i] || 'active';
+      const div = document.createElement('div');
+      div.className = `objective ${st}`;
+      div.innerHTML = `<div class="obj-dot"></div>${o}`;
+      objList.appendChild(div);
+    });
+  },
+
+  showCharacterSelect() {
+    const grid = document.getElementById('char-grid');
+    grid.innerHTML = '';
+    CHARACTERS.forEach(c => {
+      const card = document.createElement('div');
+      card.className = 'char-card';
+      card.dataset.id = c.id;
+      card.innerHTML = `
+        <div class="char-icon">${c.icon}</div>
+        <div class="char-name">${c.name}</div>
+        <div class="char-class">${c.classLabel}</div>
+        <div class="char-desc">${c.desc}</div>
+        ${Object.entries(c.stats).map(([k,v]) => `
+          <div class="stat-bar-wrap">
+            <div class="stat-bar-label">${k.toUpperCase().slice(0,3)} ${v}</div>
+            <div class="stat-bar-outer"><div class="stat-bar-inner" style="width:${v*10}%;background:${c.color}"></div></div>
+          </div>
+        `).join('')}
+        <div style="font-size:0.62rem;color:#777;margin-top:0.5rem;font-style:italic;">${c.passive}</div>
+      `;
+      card.onclick = () => {
+        document.querySelectorAll('.char-card').forEach(x => x.classList.remove('selected'));
+        card.classList.add('selected');
+        State.player = {...c};
+        document.getElementById('btn-select-char').disabled = false;
+      };
+      grid.appendChild(card);
+    });
+    this.showScreen('screen-charselect');
+  },
+
+  showScenarioSelect() {
+    const grid = document.getElementById('scenario-grid');
+    grid.innerHTML = '';
+    SCENARIOS.forEach(sc => {
+      const card = document.createElement('div');
+      card.className = 'scenario-card';
+      card.innerHTML = `
+        <div class="sc-icon">${sc.icon}</div>
+        <div class="sc-name">${sc.name}</div>
+        <div class="sc-diff ${sc.difficulty}">${sc.diffLabel}</div>
+        <div style="font-size:0.7rem;color:#777;margin-bottom:0.3rem;">📍 ${sc.building} · 🕐 ${sc.time} · 🌤 ${sc.weather}</div>
+        <div class="sc-desc">${sc.desc}</div>
+      `;
+      card.onclick = () => Game.startScenario(sc);
+      grid.appendChild(card);
+    });
+    this.showScreen('screen-scenario');
+  },
+
+  showCampaign() {
+    const acts = [
+      {icon:'🔥',name:'The First Ember',sc:'sc01',unlocked:true},
+      {icon:'🏢',name:'Urban Hellscape',sc:'sc02',unlocked:State.campaignProgress>=1},
+      {icon:'☣️',name:'Toxic Revelations',sc:'sc05',unlocked:State.campaignProgress>=2},
+      {icon:'🏥',name:'No Margin for Error',sc:'sc08',unlocked:State.campaignProgress>=3},
+      {icon:'🌉',name:'The Final Bridge',sc:'sc15',unlocked:State.campaignProgress>=4}
+    ];
+    const html = `
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0.5rem;justify-content:center;padding:2rem;">
+        ${acts.map((a,i) => `
+          <div class="campaign-node" onclick="${a.unlocked ? `Game.startScenario(SCENARIOS.find(s=>s.id==='${a.sc}'))` : 'UI.toast(\'Complete previous missions first!\',\'fire\')'}" style="opacity:${a.unlocked?1:0.4}">
+            <div class="node-icon">${a.icon}</div>
+            <div style="font-size:0.75rem;color:${a.unlocked?'var(--gold)':'#555'};text-align:center;max-width:80px;">${a.name}</div>
+            <div style="font-size:0.6rem;color:${a.unlocked?'var(--safe)':'#444'}">${a.unlocked?'AVAILABLE':'LOCKED'}</div>
+          </div>
+          ${i<acts.length-1?'<div class="campaign-connector"></div>':''}
+        `).join('')}
+      </div>
+      <div style="text-align:center;color:#666;font-size:0.75rem;margin-top:1rem;">Campaign Progress: Act ${State.campaignProgress + 1} of 5</div>
+    `;
+    document.getElementById('campaign-map').innerHTML = html;
+    this.showScreen('screen-campaign');
+  },
+
+  showGuildHall() {
+    const earned = State.badges;
+    this.openModal(`
+      <div class="modal-title">🏰 The Emberforge Guild Hall</div>
+      <div style="font-family:Georgia,serif;font-style:italic;color:#aaa;margin-bottom:1rem;">"Where heroes debrief, crews roast each other, and the coffee is always burnt."</div>
+      <div class="guild-stat"><span>Guild XP</span><span>${State.guildXP} XP</span></div>
+      <div class="guild-stat"><span>Guild Level</span><span>Lv ${State.guildLevel}</span></div>
+      <div class="guild-stat"><span>Missions Completed</span><span>${State.campaignProgress}</span></div>
+      <div class="guild-stat"><span>Total Badges</span><span>${earned.length}</span></div>
+      <div style="margin-top:1rem;font-family:'Cinzel Decorative',serif;font-size:0.9rem;color:var(--gold);">🏅 Earned Badges</div>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.5rem;">
+        ${earned.length ? earned.map(bid => {
+          const b = BADGES.find(x=>x.id===bid);
+          return b ? `<div class="badge" title="${b.desc}">${b.label}</div>` : '';
+        }).join('') : '<div style="color:#555;font-size:0.8rem;font-style:italic;">No badges yet. Git gud.</div>'}
+      </div>
+    `);
+  },
+
+  showLeaderboard() {
+    const lb = State.leaderboard.sort((a,b)=>b.score-a.score).slice(0,10);
+    this.openModal(`
+      <div class="modal-title">🏆 Emberforge Leaderboard</div>
+      ${lb.length ? lb.map((e,i)=>`
+        <div class="lb-row">
+          <div class="lb-rank">#${i+1}</div>
+          <div style="flex:1">${e.name} <span style="color:#666;font-size:0.7rem">(${e.scenario})</span></div>
+          <div class="lb-score">${e.score}</div>
+        </div>
+      `).join('') : '<div style="color:#555;font-size:0.8rem;font-style:italic;text-align:center;padding:1rem;">No scores yet. Play an incident!</div>'}
+    `);
+  },
+
+  showHelp() {
+    this.openModal(`
+      <div class="modal-title">📖 The Emberforge Rulebook</div>
+      <div style="font-family:Georgia,serif;font-size:0.82rem;color:#ccc;line-height:1.8;">
+        <b style="color:var(--gold)">THE BASICS</b><br>
+        Each turn: perform actions, then fire spreads, then events fire, then you assess.<br><br>
+        <b style="color:var(--gold)">YOUR ACTIONS</b><br>
+        🪣 <b>Attack Fire</b> — Roll to suppress fire cells. Uses water. Depletes air.<br>
+        🔦 <b>Search</b> — Roll to locate civilians in the structure.<br>
+        🪟 <b>Ventilate</b> — Reduces smoke/fire spread. Can backfire without coordination.<br>
+        📋 <b>Command</b> — Issue tactical orders. Boosts next roll. Costs air.<br>
+        ⛑️ <b>RIT Deploy</b> — Defensive rescue team activation. Use before Mayday.<br>
+        📦 <b>Salvage</b> — Protect property. Boosts property score.<br>
+        🔄 <b>Regroup</b> — Recover HP/Air. Skip your action.<br>
+        👁️ <b>Size-Up</b> — Reveal fire map. Do this FIRST for bonus roll.<br><br>
+        <b style="color:var(--gold)">DICE SYSTEM</b><br>
+        Every action rolls a virtual d20. Add your relevant stat modifier. Target varies by action.<br>
+        Natural 20 = Critical success (double effect). Natural 1 = Critical fail (extra penalty).<br><br>
+        <b style="color:var(--gold)">RISK METER</b><br>
+        Tracks incident danger level. Fires spread based on risk. At 10: conditions critical.<br><br>
+        <b style="color:var(--gold)">SCORES</b><br>
+        Civilian: -20 per victim missed. Property: -10 per fire spread unchecked. Tactics: +5 per correct action.<br><br>
+        <b style="color:var(--gold)">MAYDAY</b><br>
+        Declare a Mayday to trigger RIT. HP stabilizes. Risk drops. But it costs score and activates a crisis event.<br><br>
+        <b style="color:var(--gold)">WIN CONDITIONS</b><br>
+        Complete primary objectives before turn limit. Bonus score for speed, saves, and style.
+      </div>
+    `);
+  },
+
+  showPauseMenu() {
+    this.openModal(`
+      <div class="modal-title">⏸ Pause</div>
+      <div class="btn-group" style="flex-direction:column;">
+        <button class="btn" onclick="UI.closeModal()">▶ Resume</button>
+        <button class="btn" onclick="UI.showHelp()">📖 Rulebook</button>
+        <button class="btn btn-gold" onclick="UI.closeModal();Game.endScenario(false)">🚩 End Incident</button>
+        <button class="btn" onclick="UI.closeModal();UI.showScreen('screen-title')">🏠 Main Menu</button>
+      </div>
+    `);
+  },
+
+  showDice(roll, total, action, flavorHigh, flavorLow, flavorMid, cb) {
+    const overlay = document.getElementById('dice-overlay');
+    const emojis = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+    overlay.classList.add('active');
+    document.getElementById('dice-emoji').textContent = '🎲';
+    document.getElementById('dice-result').textContent = 'Rolling...';
+    document.getElementById('dice-flavor').textContent = '';
+
+    let frames = 0;
+    const animate = setInterval(() => {
+      document.getElementById('dice-emoji').textContent = emojis[Math.floor(Math.random()*6)];
+      frames++;
+      if (frames > 12) {
+        clearInterval(animate);
+        document.getElementById('dice-emoji').textContent = roll <= 5 ? '💀' : roll >= 18 ? '⭐' : '🎲';
+        const label = roll === 20 ? '⚡ NATURAL 20!' : roll === 1 ? '💀 CRITICAL FAIL!' : `Roll: ${roll} → Total: ${total}`;
+        document.getElementById('dice-result').textContent = label;
+        document.getElementById('dice-flavor').textContent = roll >= 15 ? flavorHigh : roll <= 5 ? flavorLow : flavorMid;
+        setTimeout(() => {
+          overlay.classList.remove('active');
+          if (cb) cb(total);
+        }, 1800);
+      }
+    }, 80);
+  },
+
+  addRadioLog(msg) {
+    const el = document.getElementById('radio-log');
+    const div = document.createElement('div');
+    div.className = 'radio-quip';
+    div.style.fontSize = '0.65rem';
+    div.textContent = msg.replace('📻 ','');
+    el.appendChild(div);
+    el.scrollTop = el.scrollHeight;
+  }
+};
+
+// ==============================================================
+// CANVAS / MAP RENDERING
+// ==============================================================
+const GridRenderer = {
+  init() {
+    const canvas = document.getElementById('gameCanvas');
+    const wrap = document.getElementById('canvas-wrap');
+    ctx = canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    canvas.addEventListener('click', e => this.handleClick(e));
+  },
+
+  resize() {
+    const canvas = document.getElementById('gameCanvas');
+    const wrap = document.getElementById('canvas-wrap');
+    const w = wrap.clientWidth;
+    const h = wrap.clientHeight;
+    canvas.width = w;
+    canvas.height = h;
+    if (ctx && State.grid.length) this.render();
+  },
+
+  buildGrid() {
+    const sc = State.scenario;
+    const W = sc.gridW, H = sc.gridH;
+    State.gridW = W; State.gridH = H;
+    State.grid = [];
+    for (let y = 0; y < H; y++) {
+      State.grid[y] = [];
+      for (let x = 0; x < W; x++) {
+        State.grid[y][x] = { type: CELL_TYPES.FLOOR, heat: 0, smoke: 0 };
+      }
+    }
+    // Add walls (border)
+    for (let x = 0; x < W; x++) {
+      State.grid[0][x].type = CELL_TYPES.WALL;
+      State.grid[H-1][x].type = CELL_TYPES.WALL;
+    }
+    for (let y = 0; y < H; y++) {
+      State.grid[y][0].type = CELL_TYPES.WALL;
+      State.grid[y][W-1].type = CELL_TYPES.WALL;
+    }
+    // Add interior walls (rooms)
+    const roomWalls = [
+      [3,0],[3,1],[3,2],[3,3],
+      [7,0],[7,1],[7,2],[7,3],
+      [3,H-1],[3,H-2],[3,H-3],
+      [7,H-1],[7,H-2],[7,H-3]
+    ];
+    roomWalls.forEach(([x,y]) => {
+      if (y >= 0 && y < H && x >= 0 && x < W) State.grid[y][x].type = CELL_TYPES.WALL;
+    });
+    // Place fire
+    sc.startFire.forEach(([x,y]) => {
+      if (y >= 0 && y < H && x >= 0 && x < W) {
+        State.grid[y][x].type = CELL_TYPES.FIRE;
+        State.grid[y][x].heat = 10;
+      }
+    });
+    // Place civilians
+    State.civilians = sc.civilians.map(([x,y]) => ({x, y, rescued: false, alive: true}));
+    State.fireSpread = [...sc.startFire.map(([x,y]) => ({x,y}))];
+  },
+
+  render() {
+    if (!ctx) return;
+    const canvas = document.getElementById('gameCanvas');
+    const W = State.gridW, H = State.gridH;
+    const cellW = Math.floor(canvas.width / W);
+    const cellH = Math.floor(canvas.height / H);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Grid background
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const cell = State.grid[y][x];
+        const px = x * cellW, py = y * cellH;
+        // Base cell
+        if (cell.type === CELL_TYPES.WALL) {
+          ctx.fillStyle = '#3a3a3a';
+          ctx.fillRect(px, py, cellW, cellH);
+          ctx.fillStyle = '#555';
+          ctx.fillRect(px+1, py+1, cellW-2, cellH-2);
+        } else if (cell.type === CELL_TYPES.FIRE) {
+          this.drawFire(ctx, px, py, cellW, cellH);
+        } else if (cell.type === CELL_TYPES.WATER) {
+          ctx.fillStyle = '#1a2a3a';
+          ctx.fillRect(px, py, cellW, cellH);
+          ctx.fillStyle = '#4FC3F7';
+          ctx.globalAlpha = 0.4;
+          ctx.fillRect(px+2, py+2, cellW-4, cellH-4);
+          ctx.globalAlpha = 1;
+        } else {
+          ctx.fillStyle = '#1e1e1e';
+          ctx.fillRect(px, py, cellW, cellH);
+        }
+        // Smoke overlay
+        if (cell.smoke > 0) {
+          ctx.fillStyle = `rgba(100,100,100,${Math.min(0.7, cell.smoke * 0.1)})`;
+          ctx.fillRect(px, py, cellW, cellH);
+        }
+        // Grid lines
+        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, cellW, cellH);
+      }
+    }
+
+    // Draw civilians
+    State.civilians.forEach(civ => {
+      if (!civ.alive) return;
+      const px = civ.x * cellW + cellW/2;
+      const py = civ.y * cellH + cellH/2;
+      ctx.font = `${Math.min(cellW,cellH)*0.6}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(civ.rescued ? '✅' : '🧑', px, py);
+    });
+
+    // Draw player icon
+    if (State.player) {
+      // Player positioned at entry (1,H-2)
+      const px = 1 * cellW + cellW/2;
+      const py = (H-2) * cellH + cellH/2;
+      ctx.font = `${Math.min(cellW,cellH)*0.7}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(State.player.icon, px, py);
+    }
+
+    // Fog of war (unexplored areas, if sizeup not done)
+    if (State.phase === 'sizeup' && State.turn === 1) {
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      for (let y = 0; y < H; y++) {
+        for (let x = 2; x < W-1; x++) {
+          if (!(State.scenario.startFire.some(([fx,fy]) => Math.abs(fx-x)<=1 && Math.abs(fy-y)<=1))) {
+            ctx.fillRect(x * cellW, y * cellH, cellW, cellH);
+          }
+        }
+      }
+      // FOW label
+      ctx.fillStyle = 'rgba(255,184,0,0.7)';
+      ctx.font = 'bold 12px Cinzel,serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🌫 FOG OF WAR — Perform Size-Up to Reveal', canvas.width/2, canvas.height/2);
+    }
+  },
+
+  drawFire(ctx, px, py, w, h) {
+    const t = gameTime * 0.05;
+    const grad = ctx.createRadialGradient(
+      px+w/2 + Math.sin(t)*3, py+h/2 + Math.cos(t)*2, 2,
+      px+w/2, py+h/2, w/1.5
+    );
+    grad.addColorStop(0, '#FFF176');
+    grad.addColorStop(0.3, '#FF6D00');
+    grad.addColorStop(0.7, '#D50000');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(px, py, w, h);
+    // Ember sparks
+    for (let i = 0; i < 3; i++) {
+      const sx = px + Math.random()*w;
+      const sy = py + Math.random()*h;
+      ctx.fillStyle = '#FFD740';
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.random()*2+1, 0, Math.PI*2);
+      ctx.fill();
+    }
+  },
+
+  handleClick(e) {
+    const canvas = document.getElementById('gameCanvas');
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const cellW = Math.floor(canvas.width / State.gridW);
+    const cellH = Math.floor(canvas.height / State.gridH);
+    const gx = Math.floor(mx / cellW);
+    const gy = Math.floor(my / cellH);
+    if (gx >= 0 && gx < State.gridW && gy >= 0 && gy < State.gridH) {
+      const cell = State.grid[gy][gx];
+      const typeLabels = {0:'Floor',1:'🔥 FIRE',2:'💨 Smoke',3:'🧱 Wall',4:'🧑 Civilian',5:'✅ Rescued',6:'💧 Water'};
+      UI.toast(`Cell (${gx},${gy}): ${typeLabels[cell.type] || 'Unknown'} | Heat: ${cell.heat} | Smoke: ${cell.smoke}`, 'gold');
+    }
+  }
+};
+
+// ==============================================================
+// TITLE CANVAS ANIMATION
+// ==============================================================
+function initTitleCanvas() {
+  const canvas = document.getElementById('title-canvas');
+  titleCtx = canvas.getContext('2d');
+  canvas.width = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+  const particles = [];
+  for (let i = 0; i < 60; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: canvas.height + Math.random() * 100,
+      vx: (Math.random()-0.5)*0.8,
+      vy: -(Math.random()*1.5+0.5),
+      life: Math.random(),
+      size: Math.random()*3+1,
+      hue: Math.random() > 0.5 ? '#FF4500' : '#FFB800'
+    });
+  }
+  function animTitle() {
+    titleCtx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.life -= 0.005;
+      if (p.life <= 0 || p.y < -10) {
+        p.x = Math.random() * canvas.width;
+        p.y = canvas.height + 10;
+        p.life = Math.random()*0.8+0.2;
+        p.vy = -(Math.random()*1.5+0.5);
+      }
+      titleCtx.globalAlpha = p.life * 0.6;
+      titleCtx.fillStyle = p.hue;
+      titleCtx.beginPath();
+      titleCtx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      titleCtx.fill();
+    });
+    titleCtx.globalAlpha = 1;
+    titleAnimFrame = requestAnimationFrame(animTitle);
+  }
+  animTitle();
 }
 
-function calculateTeamProgress(athletes) {
-  if (athletes.length === 0) return { avgScore: "0.0", strongPercent: 0, totalAthletes: 0 };
-  let totalScore = 0, totalStrong = 0;
-  const totalVirtues = athletes.length * 7;
+// ==============================================================
+// GAME LOOP
+// ==============================================================
+function gameLoop() {
+  gameTime++;
+  if (State.grid.length) GridRenderer.render();
+  animFrame = requestAnimationFrame(gameLoop);
+}
 
-  athletes.forEach(a => {
-    const scores = Object.values(a.scores || {});
-    totalScore += scores.reduce((a,b) => a + b, 0);
-    totalStrong += scores.filter(v => v === 3).length;
+// ==============================================================
+// GAME CONTROLLER
+// ==============================================================
+const Game = {
+  startNew() {
+    UI.showCharacterSelect();
+  },
+
+  quickPlay() {
+    State.player = CHARACTERS[Math.floor(Math.random()*CHARACTERS.length)];
+    this.generateRandomScenario();
+  },
+
+  confirmCharacter() {
+    if (!State.player) return;
+    UI.showScenarioSelect();
+  },
+
+  generateRandomScenario() {
+    const bType = GEN.buildingTypes[Math.floor(Math.random()*GEN.buildingTypes.length)];
+    const time = GEN.times[Math.floor(Math.random()*GEN.times.length)];
+    const weather = GEN.weather[Math.floor(Math.random()*GEN.weather.length)];
+    const comps = GEN.complications.sort(()=>Math.random()-0.5).slice(0,3);
+    const objs = GEN.objectives.sort(()=>Math.random()-0.5).slice(0,4);
+    const diffRoll = Math.random();
+    const diff = diffRoll < 0.3 ? 'easy' : diffRoll < 0.6 ? 'medium' : diffRoll < 0.85 ? 'hard' : 'extreme';
+    const diffLabels = {easy:'Probie Run',medium:'Journeyman',hard:'Veteran Trial',extreme:'Legendary'};
+    const names = [
+      `${bType} Working Fire`,
+      `The Incident at ${['Oak St','Maple Ave','Industrial Pkwy','Vine St'][Math.floor(Math.random()*4)]}`,
+      `${['Overnight','Rush Hour','Late Night','Weekend'][Math.floor(Math.random()*4)]} ${bType} Response`,
+      `When ${bType}s Attack`
+    ];
+    // Generate fire start positions
+    const W = 10, H = 8;
+    const fc = [Math.floor(W/2)+Math.floor(Math.random()*3)-1, Math.floor(H/2)+Math.floor(Math.random()*3)-1];
+    const startFire = [[fc[0],fc[1]]];
+    if (diff === 'medium' || diff === 'hard' || diff === 'extreme') startFire.push([fc[0]+1,fc[1]]);
+    if (diff === 'hard' || diff === 'extreme') startFire.push([fc[0],fc[1]+1],[fc[0]+1,fc[1]+1]);
+    const civs = [[2,2],[7,2],[3,5],[7,6]].slice(0, diff === 'easy' ? 2 : diff === 'medium' ? 3 : 4);
+    const generated = {
+      id:'gen_'+Date.now(),
+      icon:['🏠','🏢','🏗️','⛽','🌲'][Math.floor(Math.random()*5)],
+      name: names[Math.floor(Math.random()*names.length)],
+      difficulty: diff,
+      diffLabel: diffLabels[diff],
+      desc: `${bType} fire. ${time}. Conditions: ${weather}. Complications: ${comps.join(', ')}.`,
+      building: bType, time, weather,
+      objectives: objs,
+      startFire, civilians: civs,
+      gridW: W, gridH: H,
+      turns: diff === 'easy' ? 15 : diff === 'medium' ? 20 : diff === 'hard' ? 28 : 35,
+      events: [
+        {
+          turn: 4,
+          msg: `Random Event: ${comps[0]}`,
+          roll: 'strategy',
+          success: `Correctly managed: ${comps[0]}. Textbook.`,
+          fail: `Failed to manage: ${comps[0]}. Discuss at critique.`
+        }
+      ],
+      lessons: [
+        'Size-up is not optional — it is your tactical foundation (NFPA 1710)',
+        'ICS: span of control (3-7) prevents accountability failures',
+        'Risk vs Benefit: Life safety > Incident stabilization > Property protection'
+      ],
+      humor: `The ${bType} fire was notable for its enthusiasm and complete lack of regard for your shift schedule.`,
+      whatif: `Had different decisions been made at critical junctures, outcomes could have varied. The ${comps[0]} complication was the key decision point of this incident.`
+    };
+    if (State.player) {
+      this.startScenario(generated);
+    } else {
+      UI.showCharacterSelect();
+      UI.toast('Character first, then random incident!', 'gold');
+    }
+  },
+
+  startScenario(sc) {
+    if (!State.player) {
+      State.player = CHARACTERS[0];
+    }
+    State.scenario = sc;
+    State.turn = 1;
+    State.phase = 'sizeup';
+    State.hp = State.player.hp;
+    State.maxHp = State.player.hp;
+    State.air = State.player.air;
+    State.maxAir = State.player.air;
+    State.risk = 3;
+    State.civScore = 100;
+    State.propScore = 100;
+    State.tacScore = 0;
+    State.actionsLeft = 3;
+    State.objectives = [...sc.objectives];
+    State.objectiveStatus = sc.objectives.map(() => 'active');
+    State.civilians = sc.civilians.map(([x,y]) => ({x, y, rescued: false, alive: true}));
+    State.attackCount = 0;
+    State.commandCount = 0;
+    State.rescueCount = 0;
+    State.maydayCalled = false;
+    State.firstActionWasSizeUp = false;
+    State.sessionBadges = [];
+    State.radioCount = 0;
+    State.log = [];
+    document.getElementById('game-log').innerHTML = '';
+    document.getElementById('radio-log').innerHTML = '';
+
+    // Build grid
+    GridRenderer.buildGrid();
+
+    // Set header
+    document.getElementById('scene-title').textContent = `🔥 ${sc.name}`;
+
+    UI.showScreen('screen-game');
+    GridRenderer.init();
+    if (!animFrame) gameLoop();
+
+    UI.updateSidebar();
+    UI.log(`📋 Incident: ${sc.name}`, 'log-event');
+    UI.log(`📍 ${sc.building} | 🕐 ${sc.time} | 🌤 ${sc.weather}`, 'log-action');
+    UI.log(`⚠️ Difficulty: ${sc.diffLabel}`, 'log-danger');
+    UI.log(`🎯 Objectives: ${sc.objectives.join(' | ')}`, 'log-action');
+    UI.log(`Recommend: Start with Size-Up. The fire already started without you.`, 'log-humor');
+    UI.addRadioLog('Dispatch to Engine 1: Be advised, working structure fire. Units responding.');
+    UI.toast(`🔥 Incident initiated: ${sc.name}`, 'fire');
+  },
+
+  rollD20(stat) {
+    const roll = Math.floor(Math.random()*20)+1;
+    const mod = State.player?.stats?.[stat] || 5;
+    return { roll, mod, total: roll + Math.floor(mod/2) };
+  },
+
+  doAction(type) {
+    if (State.phase === 'end') return;
+    if (State.actionsLeft <= 0) {
+      UI.toast('No actions remaining! End your turn.', 'fire');
+      return;
+    }
+
+    const actionMap = {
+      attack:  { stat:'endurance', tgt:10, air:3, label:'Attack Fire' },
+      search:  { stat:'awareness', tgt:11, air:2, label:'Search' },
+      vent:    { stat:'agility',   tgt:10, air:2, label:'Ventilate' },
+      command: { stat:'leadership',tgt:9,  air:2, label:'Command' },
+      rit:     { stat:'leadership',tgt:10, air:1, label:'RIT Deploy' },
+      salvage: { stat:'agility',   tgt:8,  air:2, label:'Salvage' },
+      regroup: { stat:'endurance', tgt:1,  air:0, label:'Regroup' },
+      sizeup:  { stat:'awareness', tgt:8,  air:1, label:'Size-Up' }
+    };
+
+    const action = actionMap[type];
+    if (!action) return;
+
+    // Air check
+    if (State.air < action.air) {
+      UI.toast('⚠️ Insufficient air supply! Regroup or withdraw.', 'fire');
+      UI.log('❌ Air too low for this action. Regroup required.', 'log-danger');
+      return;
+    }
+
+    // Track first action
+    if (State.turn === 1 && State.actionsLeft === 3 && type === 'sizeup') {
+      State.firstActionWasSizeUp = true;
+    }
+
+    State.air -= action.air;
+    State.actionsLeft--;
+
+    const {roll, mod, total} = this.rollD20(action.stat);
+    const flavorH = HUMOR.diceFlavorHigh[Math.floor(Math.random()*HUMOR.diceFlavorHigh.length)];
+    const flavorL = HUMOR.diceFlavorLow[Math.floor(Math.random()*HUMOR.diceFlavorLow.length)];
+    const flavorM = HUMOR.diceFlavorMid[Math.floor(Math.random()*HUMOR.diceFlavorMid.length)];
+    const target = action.tgt;
+
+    UI.showDice(roll, total, type, flavorH, flavorL, flavorM, (finalTotal) => {
+      const success = finalTotal >= target;
+      const critical = roll === 20;
+      const critFail = roll === 1;
+      State.lastRollFailed = !success;
+
+      if (critical) {
+        UI.toast('⭐ NATURAL 20! Critical Success!', 'safe');
+        UI.log(`⭐ CRITICAL SUCCESS on ${action.label}!`, 'log-success');
+        State.tacScore += 15;
+      } else if (critFail) {
+        UI.toast('💀 Natural 1! Critical Failure!', 'fire');
+        UI.log(`💀 CRITICAL FAIL on ${action.label}!`, 'log-danger');
+        State.risk = Math.min(10, State.risk + 2);
+        State.hp = Math.max(0, State.hp - 10);
+      } else {
+        UI.log(`${success?'✅':'❌'} ${action.label}: Roll ${roll}+${Math.floor(mod/2)}=${finalTotal} vs DC${target} — ${success?'SUCCESS':'FAIL'}`, success?'log-success':'log-danger');
+      }
+
+      this.resolveAction(type, success, critical, critFail);
+      UI.updateSidebar();
+      this.checkTurnEnd();
+    });
+  },
+
+  resolveAction(type, success, critical, critFail) {
+    const sc = State.scenario;
+    switch(type) {
+      case 'attack':
+        State.attackCount++;
+        if (success || critical) {
+          const msg = HUMOR.attackSuccess[Math.floor(Math.random()*HUMOR.attackSuccess.length)];
+          UI.log(`🪣 ${msg}`, 'log-action');
+          // Suppress some fire cells
+          const toSuppress = critical ? 3 : 2;
+          this.suppressFire(toSuppress);
+          State.tacScore += critical ? 15 : 10;
+          State.risk = Math.max(0, State.risk - (critical ? 2 : 1));
+          State.propScore = Math.min(100, State.propScore + 5);
+        } else {
+          const msg = HUMOR.attackFail[Math.floor(Math.random()*HUMOR.attackFail.length)];
+          UI.log(`💦 ${msg}`, 'log-fire');
+          State.risk = Math.min(10, State.risk + 1);
+          if (critFail) State.hp = Math.max(0, State.hp - 5);
+        }
+        if (State.attackCount === 5) this.awardBadge('nozzlejockey');
+        break;
+
+      case 'search':
+        if (success || critical) {
+          const msg = HUMOR.searchSuccess[Math.floor(Math.random()*HUMOR.searchSuccess.length)];
+          UI.log(`🔦 ${msg}`, 'log-success');
+          const rescued = this.rescueCivilian(critical ? 2 : 1);
+          State.tacScore += rescued * 15;
+          State.rescueCount += rescued;
+          if (State.rescueCount >= 3) this.awardBadge('lifesaver');
+        } else {
+          const msg = HUMOR.searchFail[Math.floor(Math.random()*HUMOR.searchFail.length)];
+          UI.log(`🔦 ${msg}`, 'log-fire');
+          State.civScore = Math.max(0, State.civScore - 5);
+        }
+        break;
+
+      case 'vent':
+        if (success || critical) {
+          UI.log(`🪟 Ventilation effective. Smoke venting. Visibility improved.`, 'log-success');
+          this.reduceSmoke(critical ? 4 : 2);
+          State.tacScore += 10;
+          State.risk = Math.max(0, State.risk - 1);
+          // Ventilation checks for player class bonus
+          if (State.player.id === 'vent') {
+            this.suppressFire(1);
+            UI.log(`🏆 Vent Priest Passive: Fire spread suppressed 1 cell.`, 'log-action');
+          }
+        } else {
+          UI.log(`🪟 Ventilation uncoordinated. Smoke path changed — potentially feeding fire.`, 'log-fire');
+          State.risk = Math.min(10, State.risk + 1);
+          if (critFail) this.spreadFire(1);
+        }
+        break;
+
+      case 'command':
+        State.commandCount++;
+        if (success || critical) {
+          UI.log(`📋 Command issued! ICS structure reinforced. Next action +3 bonus.`, 'log-success');
+          State.tacScore += 12;
+          // Command bonus: restore air slightly
+          State.air = Math.min(State.maxAir, State.air + 3);
+          if (State.commandCount >= 3) this.awardBadge('tactician');
+        } else {
+          UI.log(`📋 Command was... issued. No one is entirely sure what it meant.`, 'log-fire');
+        }
+        break;
+
+      case 'rit':
+        if (success || critical) {
+          UI.log(`⛑️ RIT established and briefed. Your crew has a safety net. A very tired one.`, 'log-success');
+          State.tacScore += 10;
+          State.risk = Math.max(0, State.risk - 2);
+        } else {
+          UI.log(`⛑️ RIT briefing incomplete. They're staged, but confused. Like always.`, 'log-fire');
+        }
+        break;
+
+      case 'salvage':
+        if (success || critical) {
+          UI.log(`📦 Salvage operations underway. Property protected. Neighbor impressed.`, 'log-success');
+          State.propScore = Math.min(100, State.propScore + (critical ? 20 : 10));
+          State.tacScore += 8;
+        } else {
+          UI.log(`📦 Salvage attempted. The situation got salvagier, not less.`, 'log-fire');
+        }
+        break;
+
+      case 'regroup':
+        const hpGain = Math.floor(State.maxHp * 0.2);
+        const airGain = Math.floor(State.maxAir * 0.3);
+        State.hp = Math.min(State.maxHp, State.hp + hpGain);
+        State.air = Math.min(State.maxAir, State.air + airGain);
+        UI.log(`🔄 Regroup: Recovered +${hpGain} HP, +${airGain} Air. Crew: momentarily less tired.`, 'log-action');
+        if (State.hp < State.maxHp * 0.2) this.awardBadge('crispy');
+        break;
+
+      case 'sizeup':
+        if (success || critical) {
+          UI.log(`👁️ 360° Size-Up complete. Fire location identified, exposures noted, occupancy assessed.`, 'log-success');
+          // Reveal map
+          State.grid.forEach(row => row.forEach(cell => { if (cell.smoke > 0) cell.smoke = Math.max(0, cell.smoke - 3); }));
+          State.tacScore += 10;
+          if (State.phase === 'sizeup') State.phase = 'action';
+          // Log fire count
+          let fireCells = 0;
+          State.grid.forEach(row => row.forEach(cell => { if (cell.type === CELL_TYPES.FIRE) fireCells++; }));
+          UI.log(`📊 Intel: ${fireCells} fire cells active, ${State.civilians.filter(c=>!c.rescued&&c.alive).length} civilians unaccounted.`, 'log-event');
+          if (State.firstActionWasSizeUp) this.awardBadge('perfectsizeup');
+        } else {
+          UI.log(`👁️ Size-up blocked by smoke conditions. Partial intel only.`, 'log-fire');
+          UI.log(`👁️ Tip: 360° size-up is the foundation of every good tactical decision. (NFPA 1710 S6.3)`, 'log-event');
+        }
+        break;
+    }
+
+    // Dispatch radio flavor occasionally
+    if (Math.random() < 0.3) {
+      const quip = HUMOR.radioQuips[Math.floor(Math.random()*HUMOR.radioQuips.length)];
+      UI.addRadioLog(quip);
+    }
+  },
+
+  suppressFire(count) {
+    let suppressed = 0;
+    for (let y = 0; y < State.gridH && suppressed < count; y++) {
+      for (let x = 0; x < State.gridW && suppressed < count; x++) {
+        if (State.grid[y][x].type === CELL_TYPES.FIRE) {
+          State.grid[y][x].type = CELL_TYPES.WATER;
+          State.grid[y][x].heat = 0;
+          State.fireSpread = State.fireSpread.filter(f => !(f.x===x && f.y===y));
+          suppressed++;
+        }
+      }
+    }
+  },
+
+  spreadFire(count) {
+    const dirs = [[0,1],[0,-1],[1,0],[-1,0]];
+    for (let i = 0; i < count; i++) {
+      if (State.fireSpread.length === 0) break;
+      const src = State.fireSpread[Math.floor(Math.random()*State.fireSpread.length)];
+      const dir = dirs[Math.floor(Math.random()*dirs.length)];
+      const nx = src.x + dir[0], ny = src.y + dir[1];
+      if (nx >= 0 && nx < State.gridW && ny >= 0 && ny < State.gridH) {
+        const cell = State.grid[ny][nx];
+        if (cell.type === CELL_TYPES.FLOOR || cell.type === CELL_TYPES.WATER) {
+          cell.type = CELL_TYPES.FIRE;
+          cell.heat = 8;
+          State.fireSpread.push({x:nx, y:ny});
+          // Check if civilian is on fire cell
+          State.civilians.forEach(civ => {
+            if (civ.x === nx && civ.y === ny && !civ.rescued && civ.alive) {
+              civ.alive = false;
+              State.civScore = Math.max(0, State.civScore - 20);
+              UI.log(`💔 Civilian perished at (${nx},${ny}). Fire encroached. Critical training moment.`, 'log-danger');
+              UI.toast('⚠️ Civilian lost to fire', 'fire');
+            }
+          });
+        }
+        // Add smoke to adjacent
+        if (ny+1 < State.gridH && State.grid[ny+1][nx].type === CELL_TYPES.FLOOR) State.grid[ny+1][nx].smoke = Math.min(10, State.grid[ny+1][nx].smoke + 3);
+      }
+    }
+  },
+
+  reduceSmoke(count) {
+    let reduced = 0;
+    for (let y = 0; y < State.gridH; y++) {
+      for (let x = 0; x < State.gridW; x++) {
+        if (State.grid[y][x].smoke > 0) {
+          State.grid[y][x].smoke = Math.max(0, State.grid[y][x].smoke - 2);
+          reduced++;
+          if (reduced >= count) return;
+        }
+      }
+    }
+  },
+
+  rescueCivilian(count) {
+    let rescued = 0;
+    State.civilians.forEach(civ => {
+      if (rescued < count && !civ.rescued && civ.alive) {
+        civ.rescued = true;
+        rescued++;
+        UI.log(`💛 CIVILIAN RESCUED! (${civ.x},${civ.y}) — Taken to safety. Possibly also the cat.`, 'log-success');
+        UI.toast('💛 Civilian rescued!', 'safe');
+      }
+    });
+    // Update objective
+    const rescueObj = State.objectives.findIndex(o => o.toLowerCase().includes('rescue') || o.toLowerCase().includes('victim') || o.toLowerCase().includes('civilian'));
+    if (rescueObj >= 0 && State.civilians.filter(c=>c.rescued||!c.alive).length === State.civilians.length) {
+      State.objectiveStatus[rescueObj] = 'done';
+      UI.log(`🎯 Objective complete: All civilians accounted for!`, 'log-success');
+    }
+    return rescued;
+  },
+
+  checkTurnEnd() {
+    if (State.actionsLeft <= 0) {
+      UI.log('📋 All actions expended. Fire spreading now...', 'log-fire');
+      setTimeout(() => this.endTurn(), 500);
+    }
+    // Check HP
+    if (State.hp <= 0) {
+      UI.log('🚨 Crew member down! HP depleted. Mayday should have been called earlier.', 'log-danger');
+      this.endScenario(false);
+    }
+  },
+
+  endTurn() {
+    State.turn++;
+    State.actionsLeft = 3;
+    State.phase = 'fire';
+    UI.log(`🔥 Turn ${State.turn}: Fire spreads...`, 'log-fire');
+
+    // Fire spread based on risk
+    const spreadCount = Math.floor(State.risk / 3) + 1;
+    this.spreadFire(spreadCount);
+
+    // Property score decay from fire
+    let fireCells = 0;
+    State.grid.forEach(row => row.forEach(cell => { if (cell.type === CELL_TYPES.FIRE) fireCells++; }));
+    State.propScore = Math.max(0, State.propScore - fireCells);
+    State.risk = Math.min(10, State.risk + (fireCells > 10 ? 1 : 0));
+
+    // Scenario events
+    const sc = State.scenario;
+    if (sc.events) {
+      sc.events.forEach(evt => {
+        if (evt.turn === State.turn) {
+          State.phase = 'events';
+          UI.log(`⚡ EVENT: ${evt.msg}`, 'log-event');
+          UI.toast(`⚡ Event triggered!`, 'gold');
+          UI.openModal(`
+            <div class="modal-title">⚡ Incident Event!</div>
+            <div style="font-family:Georgia,serif;margin-bottom:1.5rem;color:#ccc;">${evt.msg}</div>
+            <div style="margin-bottom:1rem;color:#888;font-size:0.8rem;">Roll: ${evt.roll.toUpperCase()} check</div>
+            <div class="btn-group">
+              <button class="btn btn-gold" onclick="Game.resolveEvent('${sc.events.indexOf(evt)}',true)">⚔️ Attempt (Roll!)</button>
+              <button class="btn" onclick="Game.resolveEvent('${sc.events.indexOf(evt)}',false,true)">🏃 Skip / Retreat</button>
+            </div>
+          `);
+        }
+      });
+    }
+
+    // Check turn limit
+    if (State.turn > sc.turns) {
+      UI.log(`⏰ Turn limit reached! Incident concluded.`, 'log-event');
+      this.endScenario(this.checkWin());
+      return;
+    }
+
+    State.phase = 'action';
+    UI.updateSidebar();
+    UI.log(`📋 Turn ${State.turn} — ${State.actionsLeft} actions available.`, 'log-action');
+
+    // Ambient humor
+    if (Math.random() < 0.2) {
+      const humor = HUMOR.eventHumor[Math.floor(Math.random()*HUMOR.eventHumor.length)];
+      UI.log(`💬 ${humor}`, 'log-humor');
+    }
+  },
+
+  resolveEvent(idx, attempt, skip) {
+    UI.closeModal();
+    const evt = State.scenario.events[parseInt(idx)];
+    if (!evt) return;
+    if (skip) {
+      UI.log(`🏃 Event skipped. Consequences: pending.`, 'log-fire');
+      State.risk = Math.min(10, State.risk + 2);
+      return;
+    }
+    const {roll, mod, total} = this.rollD20(evt.roll);
+    const success = total >= 10;
+    UI.log(`🎲 Event Roll: ${roll}+${Math.floor(mod/2)}=${total} — ${success?'SUCCESS':'FAIL'}`, success?'log-success':'log-danger');
+    if (success) {
+      UI.log(`✅ ${evt.success}`, 'log-success');
+      State.tacScore += 10;
+      State.risk = Math.max(0, State.risk - 1);
+    } else {
+      UI.log(`❌ ${evt.fail}`, 'log-danger');
+      State.risk = Math.min(10, State.risk + 2);
+      State.civScore = Math.max(0, State.civScore - 10);
+    }
+    UI.updateSidebar();
+  },
+
+  checkWin() {
+    // Win if primary objectives mostly done
+    const done = State.objectiveStatus.filter(s => s === 'done').length;
+    const total = State.objectives.length;
+    const fireCells = State.fireSpread.length;
+    return (done >= Math.ceil(total * 0.5)) || (fireCells === 0) || State.civScore > 50;
+  },
+
+  endScenario(victory) {
+    State.phase = 'end';
+    if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+
+    const totalScore = Math.round(
+      (State.civScore * 0.4) + (State.propScore * 0.3) + (State.tacScore * 0.3)
+    );
+
+    // Save leaderboard
+    State.leaderboard.push({
+      name: State.player?.name || 'Unknown Hero',
+      scenario: State.scenario?.name || 'Unknown',
+      score: totalScore
+    });
+
+    // Campaign progress
+    if (victory && State.campaignProgress < 5) State.campaignProgress++;
+    State.guildXP += totalScore;
+    State.guildLevel = Math.floor(State.guildXP / 200) + 1;
+
+    // Check badges
+    this.awardBadge('firstblood');
+    if (State.turn <= 10) this.awardBadge('speedrun');
+    if (!State.maydayCalled && victory) this.awardBadge('diplomaticvictory');
+    if (State.firstActionWasSizeUp) this.awardBadge('perfectsizeup');
+    const allObjsDone = State.objectiveStatus.every(s => s === 'done');
+    if (allObjsDone) this.awardBadge('allclear');
+
+    // Build AAR
+    const sc = State.scenario;
+    const humorText = victory
+      ? HUMOR.victoryText[Math.floor(Math.random()*HUMOR.victoryText.length)]
+      : HUMOR.defeatText[Math.floor(Math.random()*HUMOR.defeatText.length)];
+
+    document.getElementById('aar-header').textContent = victory ? '🏆 Victory! Incident Terminated.' : '📋 After Action Review';
+    document.getElementById('aar-subhead').textContent = victory ? `${sc.name} — CONTAINED` : `${sc.name} — REVIEW REQUIRED`;
+    document.getElementById('aar-score').textContent = totalScore;
+    document.getElementById('aar-score').style.color = totalScore > 150 ? 'var(--gold)' : totalScore > 80 ? 'var(--safe)' : 'var(--ember)';
+
+    // Badges display
+    const badgesEl = document.getElementById('aar-badges');
+    badgesEl.innerHTML = State.sessionBadges.map(bid => {
+      const b = BADGES.find(x=>x.id===bid);
+      return b ? `<div class="badge" title="${b.desc}">${b.label}</div>` : '';
+    }).join('');
+
+    // Humor
+    document.getElementById('aar-humor').textContent = `${humorText}\n\n${sc.humor}`;
+
+    // Lessons
+    const lessonsEl = document.getElementById('aar-lessons');
+    lessonsEl.innerHTML = sc.lessons.map(l => `
+      <div class="aar-lesson">
+        <div class="aar-lesson-title">📚 Training Point</div>
+        <div class="aar-lesson-text">${l}</div>
+      </div>
+    `).join('');
+
+    document.getElementById('aar-whatif').textContent = sc.whatif;
+
+    UI.showScreen('screen-aar');
+    UI.toast(victory ? '🏆 Incident terminated successfully!' : '📋 Review your tactics. Improve. Return.', victory?'safe':'fire', 5000);
+  },
+
+  callMayday() {
+    if (State.phase === 'end') return;
+    const maydayMsg = HUMOR.maydayCall[Math.floor(Math.random()*HUMOR.maydayCall.length)];
+    UI.log(`🚨 ${maydayMsg}`, 'log-danger');
+    UI.toast('🚨 MAYDAY DECLARED', 'fire', 4000);
+    State.maydayCalled = true;
+    State.hp = Math.min(State.maxHp, State.hp + 20); // RIT stabilizes
+    State.risk = Math.max(0, State.risk - 3);
+    State.tacScore -= 15;
+    this.awardBadge('maydaysurvivor');
+    UI.updateSidebar();
+    UI.openModal(`
+      <div class="modal-title">🚨 MAYDAY DECLARED</div>
+      <div style="font-family:Georgia,serif;color:#EF5350;margin-bottom:1rem;font-weight:bold;">${maydayMsg}</div>
+      <div style="color:#ccc;font-size:0.85rem;margin-bottom:1rem;">
+        RIT Team activated and responding. HP partially restored (+20). Risk reduced.<br>
+        <b>Mayday process (NFPA 1710):</b> LUNAR — Location, Unit, Name, Assignment, Resources needed.
+      </div>
+      <div style="background:rgba(213,0,0,0.1);border:1px solid var(--danger);border-radius:8px;padding:1rem;font-size:0.8rem;color:#ccc;">
+        📻 "MAYDAY MAYDAY MAYDAY — This is [Unit] at [Location], I am [Name], assigned to [Task], I need [Resource]."
+      </div>
+      <div class="btn-group" style="margin-top:1rem;">
+        <button class="btn btn-safe" onclick="UI.closeModal()">Acknowledged — Continue</button>
+      </div>
+    `);
+  },
+
+  radioQuip() {
+    State.radioCount++;
+    const quip = HUMOR.radioQuips[Math.floor(Math.random()*HUMOR.radioQuips.length)];
+    UI.addRadioLog(quip);
+    UI.log(`📻 ${quip}`, 'log-humor');
+    if (State.radioCount >= 5) this.awardBadge('radiolover');
+  },
+
+  awardBadge(id) {
+    if (!State.badges.includes(id)) State.badges.push(id);
+    if (!State.sessionBadges.includes(id)) {
+      State.sessionBadges.push(id);
+      const b = BADGES.find(x=>x.id===id);
+      if (b) UI.toast(`🏅 Badge Earned: ${b.label}`, 'gold', 4000);
+    }
+  }
+};
+
+// ==============================================================
+// INIT
+// ==============================================================
+window.addEventListener('load', () => {
+  initTitleCanvas();
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (document.getElementById('screen-game').classList.contains('active')) {
+      const map = {
+        'a':'attack','s':'search','v':'vent','c':'command',
+        'r':'rit','q':'salvage','g':'regroup','z':'sizeup'
+      };
+      if (map[e.key.toLowerCase()]) Game.doAction(map[e.key.toLowerCase()]);
+      if (e.key === 'Escape') UI.showPauseMenu();
+      if (e.key === 'm' || e.key === 'M') Game.callMayday();
+    }
   });
-
-  const avgScore = (totalScore / totalVirtues).toFixed(1);
-  const strongPercent = Math.round((totalStrong / totalVirtues) * 100);
-
-  return { avgScore, strongPercent, totalAthletes: athletes.length };
-}
-
-// ─── MODALS ───────────────────────────────────────────────────────────────────
-function Modal({title, onClose, children}) {
-  return (
-    <div style={{position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", zIndex:500, display:"flex", alignItems:"center", justifyContent:"center"}} onClick={e=>e.target===e.currentTarget&&onClose()}>
-      <div style={{background:"#fff", borderRadius:16, width:"92%", maxWidth:720, maxHeight:"92vh", overflow:"hidden", boxShadow:"0 25px 70px rgba(0,0,0,0.25)"}}>
-        <div style={{padding:"18px 24px", borderBottom:"1px solid #dee2e6", display:"flex", justifyContent:"space-between", alignItems:"center"}}>
-          <span style={{fontSize:21, fontWeight:800, color:C.orange}}>{title}</span>
-          <button onClick={onClose} style={{fontSize:24, background:"none", border:"none", color:"#666"}}>✕</button>
-        </div>
-        <div style={{padding:24, overflowY:"auto", maxHeight:"78vh"}}>{children}</div>
-      </div>
-    </div>
-  );
-}
-
-function ConfirmDelete({name, onConfirm, onCancel}) {
-  return (
-    <Modal title="Delete Athlete" onClose={onCancel}>
-      <p style={{fontSize:16, marginBottom:24}}>Are you sure you want to permanently delete <strong>{name}</strong>?</p>
-      <p style={{color:"#ef4444", marginBottom:24}}>This cannot be undone.</p>
-      <div style={{display:"flex", gap:12, justifyContent:"flex-end"}}>
-        <button onClick={onCancel} style={{padding:"12px 24px", border:"none", background:"#ddd", borderRadius:10}}>Cancel</button>
-        <button onClick={onConfirm} style={{padding:"12px 28px", border:"none", background:"#ef4444", color:"#fff", borderRadius:10, fontWeight:700}}>Yes, Delete</button>
-      </div>
-    </Modal>
-  );
-}
-
-// ─── EDIT MODAL ───────────────────────────────────────────────────────────────
-function EditModal({person, onSave, onClose}) {
-  const [data, setData] = useState({...person, notes: person.notes || ""});
-
-  const updateScore = (key, value) => setData(prev => ({...prev, scores: {...prev.scores, [key]: Number(value)}}));
-
-  return (
-    <Modal title={data.id ? "Edit Athlete" : "Add New Athlete"} onClose={onClose}>
-      <input placeholder="Athlete Name *" value={data.name||""} onChange={e=>setData({...data,name:e.target.value})} style={{width:"100%", padding:14, fontSize:17, border:`2px solid ${C.border}`, borderRadius:10, marginBottom:12}} />
-      <input placeholder="Role / Team (optional)" value={data.role||""} onChange={e=>setData({...data,role:e.target.value})} style={{width:"100%", padding:14, fontSize:17, border:`2px solid ${C.border}`, borderRadius:10, marginBottom:20}} />
-
-      <div style={{marginBottom:20}}>
-        <div style={{fontWeight:700, color:C.orange, marginBottom:12}}>Score Each Virtue (0–3)</div>
-        {Object.values(VIRTUES).map(t => (
-          <div key={t.key} style={{marginBottom:16, padding:16, background:"#fff", border:`1px solid ${t.border}`, borderRadius:12}}>
-            <div style={{display:"flex", alignItems:"center", gap:12, marginBottom:8}}>
-              <span style={{fontSize:28}}>{t.icon}</span>
-              <div style={{flex:1, fontWeight:700, color:t.color}}>{t.label}</div>
-            </div>
-            <div style={{fontSize:13, color:"#555", marginBottom:10}}>{t.scoreMeaning}</div>
-            <div style={{display:"flex", gap:6}}>
-              {[0,1,2,3].map(n => (
-                <button key={n} onClick={()=>updateScore(t.key,n)} style={{flex:1, padding:"10px", borderRadius:8, background: data.scores[t.key]===n ? C.orange : "#f1f3f5", color: data.scores[t.key]===n ? "#fff" : "#333", fontWeight:700}}>
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{marginBottom:20}}>
-        <div style={{fontWeight:700, marginBottom:8}}>Notes / Observations / Prayers</div>
-        <textarea value={data.notes} onChange={e=>setData({...data, notes:e.target.value})} placeholder="Key moments, growth areas, specific prayers..." style={{width:"100%", height:130, padding:14, border:`2px solid ${C.border}`, borderRadius:10, resize:"vertical"}} />
-      </div>
-
-      <div style={{display:"flex", gap:12, justifyContent:"flex-end"}}>
-        <button onClick={onClose} style={{padding:"12px 24px", border:"none", background:"#ddd", borderRadius:10}}>Cancel</button>
-        <button onClick={()=>onSave(data)} style={{padding:"12px 32px", border:"none", background:C.orange, color:"#fff", borderRadius:10, fontWeight:700}} disabled={!data.name?.trim()}>💾 Save Changes</button>
-      </div>
-    </Modal>
-  );
-}
-
-// ─── PERSON DETAIL ────────────────────────────────────────────────────────────
-function PersonDetail({person, onClose, onEdit}) {
-  const [tab, setTab] = useState("assess");
-  const combo = getCombo(person.scores);
-
-  return (
-    <Modal title={person.name} onClose={onClose}>
-      <div style={{display:"flex", justifyContent:"space-between", marginBottom:20}}>
-        <div>
-          <div style={{fontSize:52}}>{combo.icon}</div>
-          <div style={{fontSize:24, fontWeight:800, color:combo.color}}>{combo.label}</div>
-        </div>
-        <button onClick={()=>{ onEdit(person); onClose(); }} style={{background:C.orange, color:"#fff", border:"none", padding:"10px 22px", borderRadius:10, fontWeight:700}}>✏ Edit</button>
-      </div>
-
-      <div style={{marginBottom:24}}>
-        <div style={{display:"flex", justifyContent:"space-between", fontSize:14, marginBottom:8}}>
-          <span>Character Progress</span>
-          <span>{combo.progress}%</span>
-        </div>
-        <div className="progress-bar">
-          <div className="progress-fill" style={{width: `${combo.progress}%`, background: combo.progress > 80 ? "linear-gradient(90deg,#00b36b,#34d399)" : combo.progress > 50 ? "linear-gradient(90deg,#ff8c00,#ffaa00)" : "#dc3545"}} />
-        </div>
-        <div style={{fontSize:13, color:C.textMuted, marginTop:6}}>
-          Last updated: {person.lastUpdated ? new Date(person.lastUpdated).toLocaleDateString() : "Never"}
-        </div>
-      </div>
-
-      <div style={{display:"flex", borderBottom:"3px solid #ff8c00", marginBottom:20}}>
-        {["assess","develop","notes"].map(t => (
-          <button key={t} onClick={()=>setTab(t)} style={{flex:1, padding:"14px", fontWeight:700, background:tab===t?C.orange:"#f1f3f5", color:tab===t?"#fff":"#333", border:"none"}}>
-            {t==="assess"?"📊 Profile":t==="develop"?"🛠 Develop":"📝 Notes"}
-          </button>
-        ))}
-      </div>
-
-      {tab==="assess" && Object.entries(person.scores).map(([k,v]) => {
-        const t = VIRTUES[k];
-        const showHas = v >= 2;
-        return (
-          <div key={k} style={{marginBottom:20, background:"#fff", border:`2px solid ${t.border}`, borderRadius:14, overflow:"hidden"}}>
-            <div style={{background:t.bg, padding:"16px 20px", display:"flex", alignItems:"center", gap:16}}>
-              <span style={{fontSize:42}}>{t.icon}</span>
-              <div style={{flex:1}}><div style={{fontSize:21, fontWeight:800, color:t.color}}>{t.label}</div></div>
-              <span style={{fontSize:18, fontWeight:700}}>{v}/3</span>
-            </div>
-            <div style={{padding:"20px"}}>
-              {(showHas ? t.strong : t.weak).map((s,i) => (
-                <div key={i} style={{marginBottom:6}}>{showHas?"→":"–"} {s}</div>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-
-      {tab==="develop" && (
-        <div>
-          {Object.entries(person.scores).map(([k,v]) => {
-            const t = VIRTUES[k];
-            return (
-              <div key={k} style={{marginBottom:20, background:"#fff", border:`2px solid ${t.border}`, borderRadius:14, overflow:"hidden"}}>
-                <div style={{background:t.bg, padding:"14px 20px", display:"flex", alignItems:"center", gap:12}}>
-                  <span style={{fontSize:28}}>{t.icon}</span>
-                  <div style={{fontSize:18, fontWeight:800, color:t.color, flex:1}}>{t.label}</div>
-                  <span style={{fontSize:14, color:C.textMuted, background:"#fff", padding:"4px 10px", borderRadius:20, fontWeight:700}}>{SCORE_LABELS[v]}</span>
-                </div>
-                <div style={{padding:"16px 20px"}}>
-                  {t.develop.map((step,i) => (
-                    <div key={i} style={{display:"flex", gap:12, marginBottom:10, alignItems:"flex-start"}}>
-                      <span style={{background:C.orange, color:"#fff", borderRadius:"50%", width:22, height:22, display:"flex", alignItems:"center", justifyContent:"center", fontSize:12, fontWeight:800, flexShrink:0}}>{i+1}</span>
-                      <span style={{fontSize:14, color:C.text, lineHeight:1.5}}>{step}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {tab==="notes" && (
-        <div style={{background:"#fff", border:`1px solid ${C.border}`, borderRadius:12, padding:24, minHeight:200, whiteSpace:"pre-wrap", fontSize:15}}>
-          {person.notes || "No notes added yet."}
-        </div>
-      )}
-    </Modal>
-  );
-}
-
-const BLANK_ATHLETE = { id:"", name:"", role:"", notes:"", scores:{L:1,P:1,S:1,G:1,H:1,Gr:1,J:1}, lastUpdated: null };
-
-// ─── MAIN APP ─────────────────────────────────────────────────────────────────
-function App() {
-  const [tab, setTab] = useState("athletes");
-  const [athletes, setAthletes] = useState(() => load("awaygame_athletes_v1", []));
-  const [editing, setEditing] = useState(null);
-  const [viewing, setViewing] = useState(null);
-  const [deleteConfirm, setDeleteConfirm] = useState(null);
-
-  function saveAthlete(p) {
-    const updated = {...p, id: p.id || uid(), lastUpdated: Date.now()};
-    const next = p.id ? athletes.map(x => x.id === p.id ? updated : x) : [...athletes, updated];
-    setAthletes(next);
-    save("awaygame_athletes_v1", next);
-    setEditing(null);
-  }
-
-  function deleteAthlete(id) {
-    const next = athletes.filter(a => a.id !== id);
-    setAthletes(next);
-    save("awaygame_athletes_v1", next);
-    setDeleteConfirm(null);
-    if (viewing && viewing.id === id) setViewing(null);
-  }
-
-  const teamStats = calculateTeamProgress(athletes);
-
-  return (
-    <div style={{minHeight:"100vh", background:"#f8f9fa"}}>
-      {/* HEADER */}
-      <div style={{background:"#fff", borderBottom:"4px solid #ff8c00", padding:"0 24px", height:76, display:"flex", alignItems:"center", justifyContent:"space-between", boxShadow:"0 3px 12px rgba(0,0,0,0.1)"}}>
-        <div>
-          <div style={{fontFamily:"'Barlow Condensed',sans-serif", fontWeight:900, fontSize:32, letterSpacing:1.5, color:C.orange}}>AWAY GAME</div>
-          <div style={{fontSize:13, color:"#555"}}>Christian Parent’s Playbook</div>
-        </div>
-        <div style={{display:"flex", gap:8}}>
-          <button onClick={()=>setTab("athletes")} style={{padding:"10px 22px", borderRadius:10, background:tab==="athletes"?C.orange:"#fff", color:tab==="athletes"?"#fff":"#333", fontWeight:700, border:"2px solid #ff8c00"}}>👥 My Athletes</button>
-          <button onClick={()=>setTab("playbook")} style={{padding:"10px 22px", borderRadius:10, background:tab==="playbook"?C.orange:"#fff", color:tab==="playbook"?"#fff":"#333", fontWeight:700, border:"2px solid #ff8c00"}}>📖 The Playbook</button>
-        </div>
-      </div>
-
-      {tab === "athletes" && (
-        <div style={{padding:24}}>
-          {/* TEAM PROGRESS DASHBOARD */}
-          {athletes.length > 0 && (
-            <div className="team-card" style={{marginBottom:32}}>
-              <div style={{fontSize:20, fontWeight:800, marginBottom:16, color:C.orange}}>Team Progress Overview</div>
-              <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(180px, 1fr))", gap:20}}>
-                <div>
-                  <div style={{fontSize:13, color:C.textMuted}}>Team Average Score</div>
-                  <div style={{fontSize:32, fontWeight:800, color:C.orange}}>{teamStats.avgScore}</div>
-                  <div style={{fontSize:13}}>out of 3.0</div>
-                </div>
-                <div>
-                  <div style={{fontSize:13, color:C.textMuted}}>Strong Virtues</div>
-                  <div style={{fontSize:32, fontWeight:800, color: teamStats.strongPercent > 70 ? C.green : C.orange}}>{teamStats.strongPercent}%</div>
-                </div>
-                <div>
-                  <div style={{fontSize:13, color:C.textMuted}}>Athletes Tracked</div>
-                  <div style={{fontSize:32, fontWeight:800}}>{teamStats.totalAthletes}</div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:28}}>
-            <h1 style={{fontSize:28, fontWeight:800}}>My Athletes</h1>
-            <button onClick={()=>setEditing(BLANK_ATHLETE)} style={{background:C.orange, color:"#fff", border:"none", padding:"12px 28px", borderRadius:12, fontWeight:700}}>＋ Add Athlete</button>
-          </div>
-
-          {athletes.length === 0 ? (
-            <div style={{textAlign:"center", padding:"120px 20px", color:"#666"}}>
-              <div style={{fontSize:80}}>⚽️🏀🏈</div>
-              <div style={{fontSize:24, margin:"20px 0"}}>Start building your team’s character</div>
-              <button onClick={()=>setEditing(BLANK_ATHLETE)} style={{background:C.orange, color:"#fff", padding:"14px 36px", borderRadius:12, fontSize:17, fontWeight:700}}>Add Your First Athlete</button>
-            </div>
-          ) : (
-            <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(310px, 1fr))", gap:20}}>
-              {athletes.map(p => {
-                const combo = getCombo(p.scores);
-                return (
-                  <div key={p.id} style={{background:"#fff", border:`1px solid ${C.border}`, borderRadius:16, padding:22, boxShadow:"0 6px 20px rgba(0,0,0,0.07)", position:"relative"}}>
-                    <button 
-                      onClick={(e)=>{e.stopPropagation(); setDeleteConfirm(p);}} 
-                      className="delete-btn" 
-                      style={{position:"absolute", top:12, right:12}}
-                    >
-                      🗑
-                    </button>
-                    
-                    <div onClick={()=>setViewing(p)} style={{cursor:"pointer"}}>
-                      <div style={{fontSize:22, fontWeight:800, marginBottom:8}}>{p.name}</div>
-                      {p.role && <div style={{color:C.textSub, marginBottom:12}}>{p.role}</div>}
-                      
-                      <div style={{display:"flex", gap:8, flexWrap:"wrap", marginBottom:16}}>
-                        {Object.entries(p.scores).map(([k,v]) => (
-                          <div key={k} style={{background:VIRTUES[k].bg, padding:"6px 10px", borderRadius:8, fontSize:14}}>{VIRTUES[k].icon} {v}</div>
-                        ))}
-                      </div>
-
-                      <div style={{marginBottom:12}}>
-                        <div className="progress-bar">
-                          <div className="progress-fill" style={{width: `${combo.progress}%`, background: combo.progress > 80 ? "linear-gradient(90deg,#00b36b,#34d399)" : combo.progress > 50 ? "linear-gradient(90deg,#ff8c00,#ffaa00)" : "#dc3545"}} />
-                        </div>
-                      </div>
-
-                      <div style={{fontSize:13, color:C.textMuted}}>Last updated: {p.lastUpdated ? new Date(p.lastUpdated).toLocaleDateString() : "Never"}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {tab === "playbook" && (
-        <div style={{padding:24, maxWidth:820, margin:"0 auto"}}>
-          <h2 style={{color:C.orange, marginBottom:8}}>The Seven Virtues</h2>
-          <p style={{color:C.textSub, marginBottom:32}}>Fruit of the Spirit applied to youth sports.</p>
-          {Object.values(VIRTUES).map(t => (
-            <div key={t.key} style={{marginBottom:24, background:"#fff", border:`1px solid ${t.border}`, borderRadius:16, padding:24}}>
-              <div style={{display:"flex", alignItems:"center", gap:16}}>
-                <span style={{fontSize:48}}>{t.icon}</span>
-                <div>
-                  <div style={{fontSize:22, fontWeight:800, color:t.color}}>{t.label}</div>
-                  <div style={{color:C.textSub}}>"{t.tagline}"</div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {editing && <EditModal person={editing} onSave={saveAthlete} onClose={()=>setEditing(null)} />}
-      {viewing && <PersonDetail person={viewing} onClose={()=>setViewing(null)} onEdit={p=>{setViewing(null); setEditing(p);}} />}
-      {deleteConfirm && <ConfirmDelete name={deleteConfirm.name} onConfirm={()=>deleteAthlete(deleteConfirm.id)} onCancel={()=>setDeleteConfirm(null)} />}
-    </div>
-  );
-}
-
-const root = ReactDOM.createRoot(document.getElementById("root"));
-root.render(React.createElement(App));
+  // Restore state from storage if available
+  try {
+    const saved = localStorage.getItem('emberforge_state');
+    if (saved) {
+      const s = JSON.parse(saved);
+      State.badges = s.badges || [];
+      State.guildXP = s.guildXP || 0;
+      State.guildLevel = s.guildLevel || 1;
+      State.campaignProgress = s.campaignProgress || 0;
+      State.leaderboard = s.leaderboard || [];
+    }
+  } catch(e) {}
+  // Save on unload
+  window.addEventListener('beforeunload', () => {
+    try {
+      localStorage.setItem('emberforge_state', JSON.stringify({
+        badges: State.badges,
+        guildXP: State.guildXP,
+        guildLevel: State.guildLevel,
+        campaignProgress: State.campaignProgress,
+        leaderboard: State.leaderboard
+      }));
+    } catch(e) {}
+  });
+});
 </script>
 </body>
 </html>
